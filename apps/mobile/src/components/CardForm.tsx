@@ -116,8 +116,8 @@ export function CardForm({
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: kind === 'cover' ? [16, 9] : [1, 1],
-      quality: 0.85,
-      base64: true,
+      quality: 0.65,
+      base64: false,
     });
 
     if (result.canceled || !result.assets[0]) return;
@@ -176,25 +176,26 @@ export function CardForm({
       mediaTypes: ['images'],
       allowsMultipleSelection: true,
       selectionLimit: remaining,
-      quality: 0.85,
-      base64: true,
+      quality: 0.65,
+      base64: false,
     });
 
     if (result.canceled || !result.assets || result.assets.length === 0) return;
 
     setUploadingGallery(true);
     try {
-      const uploadedUrls: string[] = [];
-      for (const asset of result.assets.slice(0, remaining)) {
-        const publicUrl = await uploadCardImage({
-          userId,
-          localUri: asset.uri,
-          kind: 'gallery',
-          mimeType: asset.mimeType || 'image/jpeg',
-          base64: asset.base64,
-        });
-        uploadedUrls.push(publicUrl);
-      }
+      const selectedAssets = result.assets.slice(0, remaining);
+      const uploadedUrls = await Promise.all(
+        selectedAssets.map((asset) =>
+          uploadCardImage({
+            userId,
+            localUri: asset.uri,
+            kind: 'gallery',
+            mimeType: asset.mimeType || 'image/jpeg',
+            base64: asset.base64,
+          })
+        )
+      );
       if (uploadedUrls.length > 0) {
         updateField('gallery_urls', [...currentGallery, ...uploadedUrls]);
       }

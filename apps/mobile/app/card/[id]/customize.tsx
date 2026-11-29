@@ -146,8 +146,8 @@ export default function CustomizeWebsiteScreen() {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: kind === 'cover' ? [16, 9] : [1, 1],
-      quality: 0.85,
-      base64: true,
+      quality: 0.65,
+      base64: false,
     });
     if (res.canceled || !res.assets[0]) return;
 

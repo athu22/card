@@ -91,4 +91,9 @@ create policy "Public can view visible communities of published cards"
     )
   );
 
+-- 4. Table-level privileges for PostgREST / Supabase API roles
+grant select on table public.card_communities to anon;
+grant select, insert, update, delete on table public.card_communities to authenticated;
+grant all on table public.card_communities to service_role;
+
 notify pgrst, 'reload schema';

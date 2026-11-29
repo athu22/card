@@ -151,8 +151,8 @@ export default function CardCommunitiesScreen() {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.85,
-      base64: true,
+      quality: 0.65,
+      base64: false,
     });
 
     if (result.canceled || !result.assets[0]) return;

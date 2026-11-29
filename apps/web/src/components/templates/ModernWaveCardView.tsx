@@ -342,41 +342,9 @@ export function ModernWaveCardView({
   return (
     <div className={`min-h-screen w-full bg-gradient-to-b ${theme.bgAtmosphere} p-0 sm:px-4 sm:py-8 md:py-12 flex justify-center`}>
       <main className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white/90 backdrop-blur-xl sm:rounded-[2.25rem] sm:shadow-2xl sm:border sm:border-slate-200/80 overflow-hidden flex flex-col justify-between relative pb-10">
-        
-        {/* Top Header Bar */}
-        <div className="relative z-20 flex items-center justify-between px-5 pt-4 pb-1">
-          {/* Company Brand Logo & Name */}
-          <div className="flex items-center gap-2.5 min-w-0">
-            {card.logo_url ? (
-              <img
-                src={card.logo_url}
-                alt={card.company || 'Logo'}
-                className="h-8 w-8 object-contain rounded-lg"
-              />
-            ) : (
-              <div
-                style={{ backgroundColor: theme.accentColor }}
-                className="h-8 w-8 rounded-lg flex items-center justify-center font-black text-white text-xs shadow-xs"
-              >
-                {card.company?.[0] || 'S'}
-              </div>
-            )}
-            <div className="min-w-0">
-              <span className="block text-xs font-black tracking-tight text-slate-900 leading-snug truncate">
-                {card.company || 'Digital Business Card'}
-              </span>
-            </div>
-          </div>
-
-          {/* Badge: Digital Business Card */}
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-white/90 px-3 py-1 text-[10px] font-bold text-blue-700 shadow-xs backdrop-blur-md shrink-0">
-            <span className="text-xs">🪪</span>
-            <span>Digital Business Card</span>
-          </div>
-        </div>
 
         {/* Hero Wave Canvas + Avatar */}
-        <div className="relative w-full pt-2 pb-2">
+        <div className="relative w-full pb-2">
           {/* Fluid Wave SVG Banner Background */}
           <div className="relative w-full h-36 sm:h-40 overflow-hidden">
             <svg
@@ -557,6 +525,9 @@ export function ModernWaveCardView({
               })}
             </div>
           </div>
+
+          {/* 2.2 Communities & Associations */}
+          <CommunitiesSection card={card} accentColor={theme.accentColor} />
 
           {/* 2.5 Horizontal Scrollable Gallery Slider */}
           {galleryUrls.length > 0 ? (
@@ -813,9 +784,6 @@ export function ModernWaveCardView({
               </div>
             </div>
           ) : null}
-
-          {/* 3.7 Communities & Associations */}
-          <CommunitiesSection card={card} accentColor={theme.accentColor} />
 
           {/* 4. Connect With Us Social Media Dock */}
           {socialItems.length > 0 ? (
