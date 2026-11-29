@@ -23,24 +23,31 @@ const optionalUrlSchema = z
 
 const LOCAL_URI_PREFIX_RE = /^(file|content|blob|data|ph|assets-library):/i;
 
+const isValidRemoteImageUrl = (val: string) => {
+  if (!val || LOCAL_URI_PREFIX_RE.test(val)) return false;
+  try {
+    const parsed = new URL(val);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 const optionalRemoteImageUrlSchema = z
   .string()
   .trim()
-  .refine(
-    (val) => {
-      if (!val) return true;
-      if (LOCAL_URI_PREFIX_RE.test(val)) return false;
-      try {
-        const parsed = new URL(val);
-        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-      } catch {
-        return false;
-      }
-    },
-    { message: 'Image must finish uploading before saving (invalid or local image URI).' }
-  )
+  .refine((val) => !val || isValidRemoteImageUrl(val), {
+    message: 'Image must finish uploading before saving (invalid or local image URI).',
+  })
   .optional()
   .or(z.literal(''));
+
+const remoteImageUrlSchema = z
+  .string()
+  .trim()
+  .refine(isValidRemoteImageUrl, {
+    message: 'Gallery image must finish uploading before saving (invalid or local image URI).',
+  });
 
 export const socialLinksSchema = z.object({
   linkedin: optionalUrlSchema,
@@ -91,6 +98,7 @@ export const cardInputSchema = z.object({
   avatar_url: optionalRemoteImageUrlSchema,
   cover_url: optionalRemoteImageUrlSchema,
   logo_url: optionalRemoteImageUrlSchema,
+  gallery_urls: z.array(remoteImageUrlSchema).max(12).default([]),
   accent_color: z
     .string()
     .trim()

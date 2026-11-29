@@ -286,6 +286,7 @@ export function createEmptyCardFormValues(
     avatar_url: '',
     cover_url: '',
     logo_url: '',
+    gallery_urls: [],
     accent_color: tpl.previewAccent,
     font_family: tpl.defaultFont,
     button_style: tpl.defaultButtonStyle,
@@ -333,6 +334,7 @@ export function createSampleBusinessCard(
     avatar_url: null,
     cover_url: null,
     logo_url: null,
+    gallery_urls: [],
     accent_color: tpl.previewAccent,
     font_family: tpl.defaultFont,
     button_style: tpl.defaultButtonStyle,
@@ -354,4 +356,19 @@ export function createSampleBusinessCard(
     created_at: now,
     updated_at: now,
   };
+}
+
+export function resolveCardGalleryUrls(card: {
+  gallery_urls?: string[] | null;
+  social_links?: unknown;
+}): string[] {
+  if (Array.isArray(card.gallery_urls) && card.gallery_urls.length > 0) {
+    return card.gallery_urls.filter((u) => typeof u === 'string' && u.trim().length > 0);
+  }
+  const fallback = (card.social_links as { gallery_urls?: unknown } | null | undefined)
+    ?.gallery_urls;
+  if (Array.isArray(fallback)) {
+    return fallback.filter((u): u is string => typeof u === 'string' && u.trim().length > 0);
+  }
+  return [];
 }

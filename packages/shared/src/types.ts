@@ -82,6 +82,7 @@ export interface BusinessCard {
   avatar_url: string | null;
   cover_url: string | null;
   logo_url: string | null;
+  gallery_urls?: string[];
 
   // Visual Customization
   accent_color: string;
@@ -120,6 +121,7 @@ export interface CardFormValues {
   avatar_url: string;
   cover_url: string;
   logo_url: string;
+  gallery_urls: string[];
   accent_color: string;
   font_family: FontFamilyOption;
   button_style: ButtonStyleOption;
@@ -169,14 +171,14 @@ export interface TemplateDefinition {
   defaultFont: FontFamilyOption;
   defaultButtonStyle: ButtonStyleOption;
   layoutVariant:
-    | 'classic'
-    | 'executive'
-    | 'corporate'
-    | 'creative'
-    | 'realestate'
-    | 'healthcare'
-    | 'restaurant'
-    | 'freelancer';
+  | 'classic'
+  | 'executive'
+  | 'corporate'
+  | 'creative'
+  | 'realestate'
+  | 'healthcare'
+  | 'restaurant'
+  | 'freelancer';
 }
 
 export type SubscriptionStatus = 'active' | 'expired' | 'cancelled' | 'trial';

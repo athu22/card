@@ -6,6 +6,7 @@ import {
   buildVCardContent,
   buildWhatsAppShareUrl,
   normalizeUrl,
+  resolveCardGalleryUrls,
   type BusinessCard,
 } from '@smartcard/shared';
 import {
@@ -13,11 +14,13 @@ import {
   BrainCircuit,
   Building2,
   Check,
+  ChevronLeft,
   ChevronRight,
   Code2,
   Download,
   ExternalLink,
   Globe,
+  Images,
   Info,
   Layers,
   Mail,
@@ -31,7 +34,7 @@ import {
   X,
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 
 export interface ModernWaveTheme {
   id: string;
@@ -125,6 +128,16 @@ export function ModernWaveCardView({
     : baseTheme;
   const [showInquiryModal, setShowInquiryModal] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const galleryScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const galleryUrls = resolveCardGalleryUrls(card);
+
+  const scrollGallery = (direction: 'left' | 'right') => {
+    if (!galleryScrollRef.current) return;
+    const delta = direction === 'left' ? -240 : 240;
+    galleryScrollRef.current.scrollBy({ left: delta, behavior: 'smooth' });
+  };
 
   // Form states
   const [leadName, setLeadName] = useState('');
@@ -499,6 +512,66 @@ export function ModernWaveCardView({
             </div>
           </div>
 
+          {/* 2.5 Horizontal Scrollable Gallery Slider */}
+          {galleryUrls.length > 0 ? (
+            <div className="space-y-2.5 pt-1">
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-1.5">
+                  <Images className="h-4 w-4" style={{ color: theme.accentColor }} />
+                  <h3 className="text-xs font-black tracking-tight text-slate-900">
+                    Gallery
+                  </h3>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                    {galleryUrls.length}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => scrollGallery('left')}
+                    aria-label="Scroll gallery left"
+                    className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 active:scale-95"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollGallery('right')}
+                    aria-label="Scroll gallery right"
+                    className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 active:scale-95"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div
+                ref={galleryScrollRef}
+                className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {galleryUrls.map((imgUrl, idx) => (
+                  <button
+                    key={`${imgUrl}-${idx}`}
+                    type="button"
+                    onClick={() => setLightboxIndex(idx)}
+                    className="group relative h-32 w-44 shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-100 bg-slate-100 shadow-xs transition active:scale-[0.98]"
+                  >
+                    <img
+                      src={imgUrl}
+                      alt={`${card.company || card.full_name} gallery ${idx + 1}`}
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
+                    <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[9px] font-bold text-white backdrop-blur-xs">
+                      {idx + 1}/{galleryUrls.length}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           {/* 3. Contact Info + Live QR Code Row (Side-by-Side!) */}
           <div className="flex flex-row gap-2.5 items-stretch pt-1">
             {/* Left Card: Direct Contact Details */}
@@ -714,6 +787,68 @@ export function ModernWaveCardView({
                   {leadSubmitting ? 'Sending...' : 'Send Message'}
                 </button>
               </form>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Full-Screen Gallery Lightbox Modal */}
+        {lightboxIndex !== null && galleryUrls[lightboxIndex] ? (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-md"
+            onClick={() => setLightboxIndex(null)}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(null)}
+              aria-label="Close gallery preview"
+              className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white backdrop-blur-md hover:bg-white/25"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div
+              className="relative flex w-full max-w-lg items-center justify-center"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {galleryUrls.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxIndex((prev) =>
+                      prev === null ? 0 : (prev - 1 + galleryUrls.length) % galleryUrls.length
+                    )
+                  }
+                  aria-label="Previous image"
+                  className="absolute left-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md hover:bg-black/70"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+              ) : null}
+
+              <img
+                src={galleryUrls[lightboxIndex]}
+                alt={`Gallery item ${lightboxIndex + 1}`}
+                className="max-h-[80vh] w-full rounded-2xl object-contain shadow-2xl"
+              />
+
+              {galleryUrls.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxIndex((prev) =>
+                      prev === null ? 0 : (prev + 1) % galleryUrls.length
+                    )
+                  }
+                  aria-label="Next image"
+                  className="absolute right-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md hover:bg-black/70"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              ) : null}
+
+              <div className="absolute -bottom-8 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur-md">
+                {lightboxIndex + 1} / {galleryUrls.length}
+              </div>
             </div>
           </div>
         ) : null}

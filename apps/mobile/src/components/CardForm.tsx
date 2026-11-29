@@ -72,6 +72,7 @@ export function CardForm({
   const [uploadingKind, setUploadingKind] = useState<'avatar' | 'logo' | 'cover' | null>(
     null
   );
+  const [uploadingGallery, setUploadingGallery] = useState(false);
   const [localPreviews, setLocalPreviews] = useState<{
     avatar?: string;
     cover?: string;
@@ -155,6 +156,64 @@ export function CardForm({
     updateField(fieldKey, '');
     setLocalPreviews((prev) => ({ ...prev, [kind]: undefined }));
     setImageErrors((prev) => ({ ...prev, [kind]: false }));
+  };
+
+  const handlePickGalleryImages = async () => {
+    const currentGallery = values.gallery_urls || [];
+    if (currentGallery.length >= 12) {
+      Alert.alert('Limit Reached', 'You can add up to 12 gallery photos.');
+      return;
+    }
+
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission Required', 'Allow photo library access to upload gallery images.');
+      return;
+    }
+
+    const remaining = 12 - currentGallery.length;
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: remaining,
+      quality: 0.85,
+      base64: true,
+    });
+
+    if (result.canceled || !result.assets || result.assets.length === 0) return;
+
+    setUploadingGallery(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const asset of result.assets.slice(0, remaining)) {
+        const publicUrl = await uploadCardImage({
+          userId,
+          localUri: asset.uri,
+          kind: 'gallery',
+          mimeType: asset.mimeType || 'image/jpeg',
+          base64: asset.base64,
+        });
+        uploadedUrls.push(publicUrl);
+      }
+      if (uploadedUrls.length > 0) {
+        updateField('gallery_urls', [...currentGallery, ...uploadedUrls]);
+      }
+    } catch (err) {
+      Alert.alert(
+        'Upload Failed',
+        err instanceof Error ? err.message : 'Unable to upload gallery image'
+      );
+    } finally {
+      setUploadingGallery(false);
+    }
+  };
+
+  const handleRemoveGalleryImage = (index: number) => {
+    const currentGallery = values.gallery_urls || [];
+    updateField(
+      'gallery_urls',
+      currentGallery.filter((_, i) => i !== index)
+    );
   };
 
   const handleAddService = () => {
@@ -442,6 +501,62 @@ export function CardForm({
             ))}
           </View>
         ) : null}
+
+        {/* Photo Gallery Slider Upload */}
+        <View className="mt-5">
+          <View className="mb-1.5 flex-row items-center justify-between">
+            <Text className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Photo Gallery Slider ({(values.gallery_urls || []).length}/12)
+            </Text>
+          </View>
+          <Pressable
+            onPress={handlePickGalleryImages}
+            disabled={uploadingGallery}
+            className="flex-row items-center rounded-2xl border border-dashed border-violet-300 bg-violet-50/40 p-3.5"
+          >
+            <View className="h-12 w-12 items-center justify-center rounded-xl bg-violet-100">
+              {uploadingGallery ? (
+                <ActivityIndicator size="small" color="#7c3aed" />
+              ) : (
+                <Ionicons name="images-outline" size={22} color="#7c3aed" />
+              )}
+            </View>
+            <View className="ml-3.5 flex-1">
+              <Text className="text-sm font-bold text-slate-900">
+                {uploadingGallery ? 'Uploading Gallery Photos...' : 'Add Gallery Photos'}
+              </Text>
+              <Text className="text-xs text-slate-500">
+                Showcase products, office, or portfolio in a scrollable slider
+              </Text>
+            </View>
+            <Ionicons name="add-circle-outline" size={22} color="#7c3aed" />
+          </Pressable>
+
+          {(values.gallery_urls || []).length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="mt-3"
+              contentContainerStyle={{ gap: 10 }}
+            >
+              {(values.gallery_urls || []).map((uri, idx) => (
+                <View key={`${uri}-${idx}`} className="relative">
+                  <Image
+                    source={{ uri }}
+                    className="h-20 w-28 rounded-xl border border-slate-200 bg-slate-100"
+                    resizeMode="cover"
+                  />
+                  <Pressable
+                    onPress={() => handleRemoveGalleryImage(idx)}
+                    className="absolute -right-1.5 -top-1.5 h-6 w-6 items-center justify-center rounded-full bg-red-500 shadow-sm"
+                  >
+                    <Ionicons name="close" size={14} color="#ffffff" />
+                  </Pressable>
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
+        </View>
       </SectionCard>
 
       {/* Section 3: Contact Information */}

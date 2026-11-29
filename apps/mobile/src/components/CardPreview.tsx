@@ -1,12 +1,13 @@
 import {
   DEFAULT_VISIBLE_SECTIONS,
   getTemplateById,
+  resolveCardGalleryUrls,
   type BusinessCard,
   type CardFormValues,
 } from '@smartcard/shared';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Image, Platform, Text, View } from 'react-native';
+import { Image, Platform, ScrollView, Text, View } from 'react-native';
 
 type PreviewInput = Pick<
   BusinessCard | CardFormValues,
@@ -26,6 +27,7 @@ type PreviewInput = Pick<
   | 'avatar_url'
   | 'cover_url'
   | 'logo_url'
+  | 'gallery_urls'
   | 'accent_color'
   | 'font_family'
   | 'button_style'
@@ -363,6 +365,42 @@ export function CardPreview({ card }: { card: PreviewInput }) {
             ))}
           </View>
         ) : null}
+
+        {/* Gallery Slider */}
+        {(() => {
+          const gallery = resolveCardGalleryUrls(card);
+          if (gallery.length === 0) return null;
+          return (
+            <View className="mt-4">
+              <View className="mb-2 flex-row items-center justify-between">
+                <Text
+                  style={{ color: tpl.previewText }}
+                  className="text-xs font-bold"
+                >
+                  Gallery
+                </Text>
+                <Text className="text-[10px] font-semibold text-slate-400">
+                  Swipe ({gallery.length})
+                </Text>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 10 }}
+              >
+                {gallery.map((uri, idx) => (
+                  <Image
+                    key={`${uri}-${idx}`}
+                    source={{ uri }}
+                    style={{ width: 150, height: 105, borderRadius: 16 }}
+                    className="border border-slate-200 bg-slate-100"
+                    resizeMode="cover"
+                  />
+                ))}
+              </ScrollView>
+            </View>
+          );
+        })()}
 
         {/* Social Media Icons */}
         {sections.social && socialPills.length > 0 ? (

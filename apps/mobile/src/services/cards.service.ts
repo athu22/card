@@ -3,6 +3,7 @@ import {
   buildPublicCardUrl,
   cardInputSchema,
   normalizeTemplateId,
+  resolveCardGalleryUrls,
   slugifyName,
   type BusinessCard,
   type CardFormValues,
@@ -69,6 +70,7 @@ function mapFormToDbPayload(values: CardFormValues) {
     avatar_url: v.avatar_url || null,
     cover_url: v.cover_url || null,
     logo_url: v.logo_url || null,
+    gallery_urls: v.gallery_urls,
     accent_color: v.accent_color,
     font_family: v.font_family,
     button_style: v.button_style,
@@ -96,6 +98,7 @@ export function cardToFormValues(card: BusinessCard): CardFormValues {
     avatar_url: card.avatar_url || '',
     cover_url: card.cover_url || '',
     logo_url: card.logo_url || '',
+    gallery_urls: resolveCardGalleryUrls(card),
     accent_color: card.accent_color || '#2563EB',
     font_family: card.font_family || 'sans',
     button_style: card.button_style || 'rounded',
@@ -251,6 +254,24 @@ export async function createCard(params: {
     .single();
 
   if (error) {
+    if (error.message.includes('gallery_urls')) {
+      const { gallery_urls, ...legacyPayload } = payload;
+      const { data: retryData, error: retryError } = await supabase
+        .from('cards')
+        .insert({
+          ...legacyPayload,
+          social_links: { ...(legacyPayload.social_links || {}), gallery_urls },
+          user_id: params.userId,
+          slug,
+          status,
+          published_at: params.publishImmediately ? now : null,
+          deactivated_at: null,
+        })
+        .select('*')
+        .single();
+      if (retryError) throw new Error(retryError.message);
+      return retryData as BusinessCard;
+    }
     throw new Error(error.message);
   }
 
@@ -284,6 +305,21 @@ export async function updateCard(params: {
     .single();
 
   if (error) {
+    if (error.message.includes('gallery_urls')) {
+      const { gallery_urls, ...legacyPayload } = payload;
+      const { data: retryData, error: retryError } = await supabase
+        .from('cards')
+        .update({
+          ...legacyPayload,
+          social_links: { ...(legacyPayload.social_links || {}), gallery_urls },
+          slug: nextSlug,
+        })
+        .eq('id', params.cardId)
+        .select('*')
+        .single();
+      if (retryError) throw new Error(retryError.message);
+      return retryData as BusinessCard;
+    }
     throw new Error(error.message);
   }
 
@@ -497,7 +533,7 @@ async function readLocalImageBytes(params: {
 export async function uploadCardImage(params: {
   userId: string;
   localUri: string;
-  kind: 'avatar' | 'cover' | 'logo';
+  kind: 'avatar' | 'cover' | 'logo' | 'gallery';
   mimeType?: string;
   base64?: string | null;
 }): Promise<string> {
@@ -520,7 +556,8 @@ export async function uploadCardImage(params: {
     );
   }
 
-  const filePath = `${params.userId}/${params.kind}-${Date.now()}.${detected.ext}`;
+  const uniqueSuffix = Math.random().toString(36).slice(2, 6);
+  const filePath = `${params.userId}/${params.kind}-${Date.now()}-${uniqueSuffix}.${detected.ext}`;
   const uploadBody = toExactArrayBuffer(bytes);
 
   const { error: uploadError } = await supabase.storage

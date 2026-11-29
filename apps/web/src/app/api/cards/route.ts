@@ -95,6 +95,7 @@ export async function POST(request: Request) {
       avatar_url: v.avatar_url || null,
       cover_url: v.cover_url || null,
       logo_url: v.logo_url || null,
+      gallery_urls: v.gallery_urls,
       accent_color: v.accent_color,
       font_family: v.font_family,
       button_style: v.button_style,
