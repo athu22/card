@@ -4,6 +4,7 @@ import {
   slugifyName,
   type ButtonStyleOption,
   type CardFormValues,
+  type CardProduct,
   type FontFamilyOption,
   type TemplateId,
 } from '@smartcard/shared';
@@ -14,6 +15,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   Text,
@@ -73,6 +75,14 @@ export function CardForm({
     null
   );
   const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [productModalOpen, setProductModalOpen] = useState(false);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [productName, setProductName] = useState('');
+  const [productPhotoUrl, setProductPhotoUrl] = useState('');
+  const [productPrice, setProductPrice] = useState('');
+  const [productDesc, setProductDesc] = useState('');
+  const [productLink, setProductLink] = useState('');
+  const [uploadingProductPhoto, setUploadingProductPhoto] = useState(false);
   const [localPreviews, setLocalPreviews] = useState<{
     avatar?: string;
     cover?: string;
@@ -214,6 +224,98 @@ export function CardForm({
     updateField(
       'gallery_urls',
       currentGallery.filter((_, i) => i !== index)
+    );
+  };
+
+  const openAddProduct = () => {
+    setEditingProductId(null);
+    setProductName('');
+    setProductPhotoUrl('');
+    setProductPrice('');
+    setProductDesc('');
+    setProductLink('');
+    setProductModalOpen(true);
+  };
+
+  const openEditProduct = (item: CardProduct) => {
+    setEditingProductId(item.id);
+    setProductName(item.name);
+    setProductPhotoUrl(item.photo_url || '');
+    setProductPrice(item.price || '');
+    setProductDesc(item.description || '');
+    setProductLink(item.link_url || '');
+    setProductModalOpen(true);
+  };
+
+  const handlePickProductPhoto = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission Required', 'Allow photo library access to upload a product photo.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.65,
+      base64: false,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    setUploadingProductPhoto(true);
+    try {
+      const publicUrl = await uploadCardImage({
+        userId,
+        localUri: asset.uri,
+        kind: 'product',
+        mimeType: asset.mimeType || 'image/jpeg',
+      });
+      setProductPhotoUrl(publicUrl);
+    } catch (err) {
+      Alert.alert(
+        'Upload Failed',
+        err instanceof Error ? err.message : 'Unable to upload product photo'
+      );
+    } finally {
+      setUploadingProductPhoto(false);
+    }
+  };
+
+  const handleSaveProduct = () => {
+    if (!productName.trim()) {
+      Alert.alert('Required', 'Please enter the product name.');
+      return;
+    }
+    const current = values.products || [];
+    const nextItem: CardProduct = {
+      id: editingProductId || `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: productName.trim(),
+      photo_url: productPhotoUrl.trim() || null,
+      price: productPrice.trim() || null,
+      description: productDesc.trim() || null,
+      link_url: productLink.trim() || null,
+    };
+
+    if (editingProductId) {
+      updateField(
+        'products',
+        current.map((p) => (p.id === editingProductId ? nextItem : p))
+      );
+    } else {
+      if (current.length >= 20) {
+        Alert.alert('Limit Reached', 'You can add up to 20 products.');
+        return;
+      }
+      updateField('products', [...current, nextItem]);
+    }
+    setProductModalOpen(false);
+  };
+
+  const handleRemoveProduct = (id: string) => {
+    const current = values.products || [];
+    updateField(
+      'products',
+      current.filter((p) => p.id !== id)
     );
   };
 
@@ -502,6 +604,80 @@ export function CardForm({
             ))}
           </View>
         ) : null}
+
+        {/* Our Products (with Photo) */}
+        <View className="mt-5">
+          <View className="mb-1.5 flex-row items-center justify-between">
+            <Text className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Our Products ({(values.products || []).length}/20)
+            </Text>
+          </View>
+          <Pressable
+            onPress={openAddProduct}
+            className="flex-row items-center rounded-2xl border border-dashed border-blue-300 bg-blue-50/40 p-3.5"
+          >
+            <View className="h-12 w-12 items-center justify-center rounded-xl bg-blue-100">
+              <Ionicons name="cube-outline" size={22} color="#2563eb" />
+            </View>
+            <View className="ml-3.5 flex-1">
+              <Text className="text-sm font-bold text-slate-900">Add Product</Text>
+              <Text className="text-xs text-slate-500">
+                Add product photo, name, price &amp; details
+              </Text>
+            </View>
+            <Ionicons name="add-circle-outline" size={22} color="#2563eb" />
+          </Pressable>
+
+          {(values.products || []).length > 0 ? (
+            <View className="mt-3 gap-2.5">
+              {(values.products || []).map((prod) => (
+                <View
+                  key={prod.id}
+                  className="flex-row items-center rounded-2xl border border-slate-200 bg-white p-2.5"
+                >
+                  <View className="h-14 w-16 overflow-hidden rounded-xl border border-slate-100 bg-slate-100 items-center justify-center">
+                    {prod.photo_url ? (
+                      <Image
+                        source={{ uri: prod.photo_url }}
+                        className="h-full w-full"
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <Ionicons name="cube-outline" size={20} color="#94a3b8" />
+                    )}
+                  </View>
+                  <View className="ml-3 flex-1">
+                    <Text className="text-sm font-bold text-slate-900" numberOfLines={1}>
+                      {prod.name}
+                    </Text>
+                    {prod.price ? (
+                      <Text className="text-xs font-bold text-blue-600">{prod.price}</Text>
+                    ) : null}
+                    {prod.description ? (
+                      <Text className="text-[11px] text-slate-500" numberOfLines={1}>
+                        {prod.description}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View className="flex-row items-center gap-1.5 ml-2">
+                    <Pressable
+                      onPress={() => openEditProduct(prod)}
+                      className="rounded-lg bg-blue-50 px-2.5 py-1.5"
+                    >
+                      <Text className="text-xs font-bold text-blue-700">Edit</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => handleRemoveProduct(prod.id)}
+                      className="rounded-lg bg-red-50 p-1.5"
+                    >
+                      <Ionicons name="trash-outline" size={14} color="#dc2626" />
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
 
         {/* Photo Gallery Slider Upload */}
         <View className="mt-5">
@@ -816,11 +992,96 @@ export function CardForm({
           title="Save Changes & Update Live Website"
           variant="primary"
           loading={submitting}
-          disabled={Boolean(uploadingKind)}
+          disabled={Boolean(uploadingKind) || uploadingGallery || uploadingProductPhoto}
           icon={<Ionicons name="checkmark-circle-outline" size={18} color="#ffffff" />}
           onPress={() => onSubmit(values, false)}
         />
       )}
+
+      {/* Add / Edit Product Modal */}
+      <Modal visible={productModalOpen} animationType="slide" presentationStyle="pageSheet">
+        <ScrollView className="flex-1 bg-white" contentContainerClassName="p-5 pb-14">
+          <View className="mb-4 flex-row items-center justify-between">
+            <Text className="text-lg font-extrabold text-slate-900">
+              {editingProductId ? 'Edit Product' : 'Add Product'}
+            </Text>
+            <Pressable
+              onPress={() => setProductModalOpen(false)}
+              className="rounded-full bg-slate-100 p-2"
+            >
+              <Ionicons name="close" size={20} color="#334155" />
+            </Pressable>
+          </View>
+
+          <Pressable
+            onPress={handlePickProductPhoto}
+            className="mb-4 flex-row items-center rounded-2xl border border-dashed border-blue-300 bg-blue-50/40 p-3.5"
+          >
+            {uploadingProductPhoto ? (
+              <View className="h-16 w-20 items-center justify-center rounded-xl bg-white">
+                <ActivityIndicator size="small" color="#2563eb" />
+              </View>
+            ) : productPhotoUrl ? (
+              <Image
+                source={{ uri: productPhotoUrl }}
+                className="h-16 w-20 rounded-xl bg-slate-100"
+                resizeMode="cover"
+              />
+            ) : (
+              <View className="h-16 w-20 items-center justify-center rounded-xl bg-blue-100">
+                <Ionicons name="camera-outline" size={24} color="#2563eb" />
+              </View>
+            )}
+            <View className="ml-3.5 flex-1">
+              <Text className="text-sm font-bold text-slate-900">Product Photo</Text>
+              <Text className="text-xs text-slate-500">
+                {uploadingProductPhoto
+                  ? 'Uploading photo...'
+                  : productPhotoUrl
+                  ? 'Tap to change photo'
+                  : 'Tap to upload product image'}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+          </Pressable>
+
+          <Input
+            label="Product Name"
+            required
+            placeholder="e.g. Smart POS Terminal"
+            value={productName}
+            onChangeText={setProductName}
+          />
+          <Input
+            label="Price (Optional)"
+            placeholder="e.g. ₹4,999"
+            value={productPrice}
+            onChangeText={setProductPrice}
+          />
+          <Input
+            label="Short Description (Optional)"
+            multiline
+            placeholder="Key features or specifications..."
+            value={productDesc}
+            onChangeText={setProductDesc}
+          />
+          <Input
+            label="Product Link / URL (Optional)"
+            placeholder="e.g. https://yourstore.com/product"
+            autoCapitalize="none"
+            value={productLink}
+            onChangeText={setProductLink}
+          />
+
+          <View className="mt-2">
+            <Button
+              title={editingProductId ? 'Save Product' : 'Add Product'}
+              disabled={uploadingProductPhoto}
+              onPress={handleSaveProduct}
+            />
+          </View>
+        </ScrollView>
+      </Modal>
     </ScrollView>
   );
 }

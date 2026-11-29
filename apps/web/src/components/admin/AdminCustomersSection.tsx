@@ -43,6 +43,12 @@ export function AdminCustomersSection({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [communitiesCard, setCommunitiesCard] = useState<AdminCardRow | null>(null);
+  const [activatingCard, setActivatingCard] = useState<
+    Pick<AdminCardRow, 'id' | 'status' | 'full_name' | 'slug' | 'validity_years'> | null
+  >(null);
+  const [validityYears, setValidityYears] = useState<number>(1);
+  const [noExpiry, setNoExpiry] = useState(false);
+  const [activateAppToo, setActivateAppToo] = useState(true);
 
   const [editingCustomer, setEditingCustomer] = useState<AdminCustomerRow | null>(null);
   const [editName, setEditName] = useState('');
@@ -159,23 +165,64 @@ export function AdminCustomersSection({
     }
   };
 
-  const handleToggleCardStatus = async (cardId: string, currentStatus: CardStatus) => {
-    const nextStatus: CardStatus =
-      currentStatus === 'published' ? 'deactivated' : 'published';
-    setBusyId(cardId);
+  const handleToggleCardStatus = async (
+    card: Pick<AdminCardRow, 'id' | 'status' | 'full_name' | 'slug' | 'validity_years'>
+  ) => {
+    if (card.status !== 'published') {
+      setActivatingCard(card);
+      setValidityYears(card.validity_years || 1);
+      setNoExpiry(false);
+      setActivateAppToo(true);
+      return;
+    }
+
+    setBusyId(card.id);
     try {
-      const res = await fetch(`/api/admin/cards/${cardId}`, {
+      const res = await fetch(`/api/admin/cards/${card.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: nextStatus }),
+        body: JSON.stringify({ status: 'deactivated', deactivate_app: true }),
       });
       if (res.ok) {
         await onRefresh();
         onNotify({
           tone: 'success',
-          text: `Card ${nextStatus === 'published' ? 'activated' : 'deactivated'}.`,
+          text: 'Card & owner app access deactivated.',
         });
       }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleConfirmActivateCard = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activatingCard) return;
+    setBusyId(activatingCard.id);
+    try {
+      const yrs = noExpiry ? null : Math.max(1, Math.min(50, Number(validityYears) || 1));
+      const res = await fetch(`/api/admin/cards/${activatingCard.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'published',
+          validity_years: yrs,
+          activate_app: activateAppToo,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        onNotify({ tone: 'error', text: json.error || 'Could not activate card.' });
+        return;
+      }
+      setActivatingCard(null);
+      await onRefresh();
+      onNotify({
+        tone: 'success',
+        text: yrs
+          ? `Card${activateAppToo ? ' & App' : ''} activated for ${yrs} year${yrs > 1 ? 's' : ''}.`
+          : `Card${activateAppToo ? ' & App' : ''} activated (no expiry).`,
+      });
     } finally {
       setBusyId(null);
     }
@@ -381,7 +428,7 @@ export function AdminCustomersSection({
                                 <button
                                   type="button"
                                   disabled={busyId === c.id}
-                                  onClick={() => handleToggleCardStatus(c.id, c.status)}
+                                  onClick={() => handleToggleCardStatus(c)}
                                   className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold ${
                                     c.status === 'published'
                                       ? 'border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
@@ -515,6 +562,20 @@ export function AdminCustomersSection({
                       >
                         {card.status}
                       </span>
+                      {card.expires_at ? (
+                        <p
+                          className={`mt-1 text-[10px] font-semibold ${
+                            new Date(card.expires_at).getTime() <= Date.now()
+                              ? 'text-red-600'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          {new Date(card.expires_at).getTime() <= Date.now()
+                            ? 'Expired '
+                            : 'Valid till '}
+                          {new Date(card.expires_at).toLocaleDateString()}
+                        </p>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-slate-600">
                       <div>{card.views_count} views</div>
@@ -535,7 +596,7 @@ export function AdminCustomersSection({
                         <button
                           type="button"
                           disabled={busyId === card.id}
-                          onClick={() => handleToggleCardStatus(card.id, card.status)}
+                          onClick={() => handleToggleCardStatus(card)}
                           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
                             card.status === 'published'
                               ? 'border border-amber-200 bg-amber-50 text-amber-700'
@@ -687,6 +748,121 @@ export function AdminCustomersSection({
           onClose={() => setCommunitiesCard(null)}
           onNotify={onNotify}
         />
+      ) : null}
+
+      {activatingCard ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          onClick={() => setActivatingCard(null)}
+        >
+          <form
+            onSubmit={handleConfirmActivateCard}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900">
+                  Activate Card &amp; App Validity
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {activatingCard.full_name} (/card/{activatingCard.slug || activatingCard.id})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivatingCard(null)}
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div>
+              <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                Select Validity (Years)
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {[1, 2, 3, 5].map((yrs) => {
+                  const selected = !noExpiry && validityYears === yrs;
+                  return (
+                    <button
+                      key={yrs}
+                      type="button"
+                      onClick={() => {
+                        setNoExpiry(false);
+                        setValidityYears(yrs);
+                      }}
+                      className={`rounded-xl border py-2.5 text-xs font-bold transition ${
+                        selected
+                          ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {yrs} {yrs === 1 ? 'Year' : 'Years'}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setNoExpiry(true)}
+                  className={`col-span-2 rounded-xl border py-2.5 text-xs font-bold transition ${
+                    noExpiry
+                      ? 'border-blue-600 bg-blue-50 text-blue-800'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  Lifetime (No Expiry)
+                </button>
+              </div>
+
+              {!noExpiry ? (
+                <div className="mt-3 flex items-center gap-2">
+                  <label className="text-xs font-semibold text-slate-600">
+                    Custom Years:
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={validityYears}
+                    onChange={(e) => setValidityYears(Math.max(1, Number(e.target.value) || 1))}
+                    className="w-20 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-900"
+                  />
+                  <span className="text-xs text-slate-500">
+                    Expires:{' '}
+                    {(() => {
+                      const d = new Date();
+                      d.setFullYear(d.getFullYear() + (Number(validityYears) || 1));
+                      return d.toLocaleDateString();
+                    })()}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+
+            <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={activateAppToo}
+                onChange={(e) => setActivateAppToo(e.target.checked)}
+              />
+              Also activate owner&apos;s Mobile App for the same duration (auto-deactivates after expiry)
+            </label>
+
+            <button
+              type="submit"
+              disabled={busyId === activatingCard.id}
+              className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
+            >
+              {busyId === activatingCard.id
+                ? 'Activating...'
+                : noExpiry
+                ? 'Activate (No Expiry)'
+                : `Activate for ${validityYears} ${validityYears === 1 ? 'Year' : 'Years'}`}
+            </button>
+          </form>
+        </div>
       ) : null}
     </div>
   );

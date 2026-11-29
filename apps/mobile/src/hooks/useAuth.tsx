@@ -1,4 +1,4 @@
-import type { Profile } from '@smartcard/shared';
+import { isExpiredTimestamp, type Profile } from '@smartcard/shared';
 import type { Session, User } from '@supabase/supabase-js';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { isSupabaseConfigured } from '../lib/env';
@@ -9,6 +9,7 @@ interface AuthContextValue {
   session: Session | null;
   user: User | null;
   profile: Profile | null;
+  isSubscriptionExpired: boolean;
   loading: boolean;
   configured: boolean;
   refreshProfile: () => Promise<void>;
@@ -89,12 +90,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(null);
   }, []);
 
+  const isSubscriptionExpired = Boolean(
+    profile &&
+      profile.role !== 'admin' &&
+      (profile.subscription_status === 'expired' ||
+        isExpiredTimestamp(profile.subscription_expires_at))
+  );
+
   return (
     <AuthContext.Provider
       value={{
         session,
         user: session?.user ?? null,
         profile,
+        isSubscriptionExpired,
         loading,
         configured,
         refreshProfile,

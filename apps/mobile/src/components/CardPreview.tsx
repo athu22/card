@@ -2,6 +2,7 @@ import {
   DEFAULT_VISIBLE_SECTIONS,
   getTemplateById,
   resolveCardGalleryUrls,
+  resolveCardProducts,
   sanitizePublicCommunities,
   type BusinessCard,
   type CardFormValues,
@@ -39,6 +40,7 @@ type PreviewInput = Pick<
   communities_title?: string | null;
   communities_layout?: 'grid' | 'scroll';
   communities?: BusinessCard['communities'];
+  products?: BusinessCard['products'];
 };
 
 export function CardPreview({ card }: { card: PreviewInput }) {
@@ -389,6 +391,59 @@ export function CardPreview({ card }: { card: PreviewInput }) {
             ))}
           </View>
         ) : null}
+
+        {/* Our Products (with Photo) */}
+        {(() => {
+          const products = resolveCardProducts(card);
+          if (products.length === 0) return null;
+          return (
+            <View className="mt-4">
+              <View className="mb-2 flex-row items-center justify-between">
+                <Text style={{ color: tpl.previewText }} className="text-xs font-bold">
+                  Our Products
+                </Text>
+                <Text className="text-[10px] font-semibold text-slate-400">
+                  {products.length}
+                </Text>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 10 }}
+              >
+                {products.map((prod) => (
+                  <View
+                    key={prod.id}
+                    style={{ width: 136 }}
+                    className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                  >
+                    <View className="h-24 w-full bg-slate-100 items-center justify-center">
+                      {prod.photo_url ? (
+                        <Image
+                          source={{ uri: prod.photo_url }}
+                          className="h-full w-full"
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <Ionicons name="cube-outline" size={24} color="#94a3b8" />
+                      )}
+                    </View>
+                    <View className="p-2">
+                      <Text className="text-[11px] font-bold text-slate-900" numberOfLines={1}>
+                        {prod.name}
+                      </Text>
+                      {prod.price ? (
+                        <Text style={{ color: accent }} className="mt-0.5 text-[10px] font-bold">
+                          {prod.price}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          );
+        })()}
 
         {/* Gallery Slider (Auto-sliding) */}
         {gallery.length > 0 ? (

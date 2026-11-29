@@ -77,6 +77,15 @@ export const templateIdSchema = z
   .string()
   .transform((val) => normalizeTemplateId(val));
 
+export const cardProductSchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  name: z.string().trim().min(1, 'Product name is required').max(80),
+  photo_url: optionalRemoteImageUrlSchema,
+  price: z.string().trim().max(40).optional().or(z.literal('')).nullable(),
+  description: z.string().trim().max(240).optional().or(z.literal('')).nullable(),
+  link_url: optionalUrlSchema.nullable(),
+});
+
 export const cardInputSchema = z.object({
   template_id: templateIdSchema,
   full_name: z.string().trim().min(2, 'Full name is required (min 2 characters)').max(80),
@@ -110,6 +119,7 @@ export const cardInputSchema = z.object({
   visible_sections: visibleSectionsSchema,
   social_links: socialLinksSchema.default({}),
   services: z.array(z.string().trim().min(1).max(50)).max(12).default([]),
+  products: z.array(cardProductSchema).max(20).default([]),
   communities_title: z.string().trim().max(80).optional().or(z.literal('')),
   communities_layout: z.enum(['grid', 'scroll']).default('grid'),
   preferred_slug: z

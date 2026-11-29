@@ -1,5 +1,6 @@
 import {
   buildPublicCardUrl,
+  isExpiredTimestamp,
   normalizeUrl,
   resolveGoogleMapsEmbedUrl,
   sanitizePublicCommunities,
@@ -117,20 +118,48 @@ export async function getPublicCardLookup(slug: string): Promise<PublicCardLooku
       .maybeSingle();
 
     if (!error && data) {
+      const typedCard = data as BusinessCard;
+      if (isExpiredTimestamp(typedCard.expires_at)) {
+        try {
+          const admin = getSupabaseAdminClient();
+          await admin
+            .from('cards')
+            .update({ status: 'deactivated', deactivated_at: new Date().toISOString() })
+            .eq('id', typedCard.id);
+        } catch {
+          // Ignore if admin key not present
+        }
+        return { state: 'inactive', status: 'deactivated' };
+      }
+
       try {
         const admin = getSupabaseAdminClient();
         const { data: ownerRow } = await admin
           .from('profiles')
-          .select('is_blocked')
-          .eq('id', (data as BusinessCard).user_id)
+          .select('is_blocked, subscription_status, subscription_expires_at')
+          .eq('id', typedCard.user_id)
           .maybeSingle();
-        if (ownerRow && (ownerRow as { is_blocked?: boolean }).is_blocked) {
+        const owner = ownerRow as {
+          is_blocked?: boolean;
+          subscription_status?: string;
+          subscription_expires_at?: string | null;
+        } | null;
+        if (
+          owner &&
+          (owner.is_blocked ||
+            owner.subscription_status === 'expired' ||
+            isExpiredTimestamp(owner.subscription_expires_at))
+        ) {
+          await admin
+            .from('cards')
+            .update({ status: 'deactivated', deactivated_at: new Date().toISOString() })
+            .eq('id', typedCard.id);
           return { state: 'inactive', status: 'deactivated' };
         }
       } catch {
-        // Ignore if admin key or is_blocked column is not yet present
+        // Ignore if admin key or columns are not yet present
       }
-      const cardWithCommunities = await attachPublicCommunities(supabase, data as BusinessCard);
+      const cardWithCommunities = await attachPublicCommunities(supabase, typedCard);
       return { state: 'published', card: cardWithCommunities };
     }
   }
@@ -149,11 +178,22 @@ export async function getPublicCardLookup(slug: string): Promise<PublicCardLooku
       // If owner was blocked by Super Admin, treat card as inactive
       const { data: ownerRow } = await admin
         .from('profiles')
-        .select('is_blocked')
+        .select('is_blocked, subscription_status, subscription_expires_at')
         .eq('id', statusRow.user_id)
         .maybeSingle();
 
-      if (ownerRow && (ownerRow as { is_blocked?: boolean }).is_blocked) {
+      const owner = ownerRow as {
+        is_blocked?: boolean;
+        subscription_status?: string;
+        subscription_expires_at?: string | null;
+      } | null;
+
+      if (
+        owner &&
+        (owner.is_blocked ||
+          owner.subscription_status === 'expired' ||
+          isExpiredTimestamp(owner.subscription_expires_at))
+      ) {
         return { state: 'inactive', status: 'deactivated' };
       }
 
@@ -164,6 +204,13 @@ export async function getPublicCardLookup(slug: string): Promise<PublicCardLooku
           .eq('id', statusRow.id)
           .maybeSingle();
         if (fullCard) {
+          if (isExpiredTimestamp((fullCard as BusinessCard).expires_at)) {
+            await admin
+              .from('cards')
+              .update({ status: 'deactivated', deactivated_at: new Date().toISOString() })
+              .eq('id', statusRow.id);
+            return { state: 'inactive', status: 'deactivated' };
+          }
           const cardWithCommunities = await attachPublicCommunities(admin, fullCard as BusinessCard);
           return { state: 'published', card: cardWithCommunities };
         }

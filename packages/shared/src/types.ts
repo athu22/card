@@ -72,6 +72,15 @@ export type PlanTier = 'free' | 'pro' | 'business';
 
 export type LeadStatus = 'new' | 'contacted' | 'converted' | 'lost';
 
+export interface CardProduct {
+  id: string;
+  name: string;
+  photo_url?: string | null;
+  price?: string | null;
+  description?: string | null;
+  link_url?: string | null;
+}
+
 export interface SocialLinks {
   linkedin?: string;
   instagram?: string;
@@ -91,6 +100,8 @@ export interface Profile {
   avatar_url: string | null;
   role: UserRole;
   plan?: PlanTier;
+  subscription_status?: 'active' | 'expired' | 'cancelled' | 'trial' | string;
+  subscription_expires_at?: string | null;
   is_blocked?: boolean;
   created_at: string;
   updated_at: string;
@@ -135,6 +146,7 @@ export interface BusinessCard {
   // Links & Services
   social_links: SocialLinks;
   services: string[];
+  products?: CardProduct[];
 
   // Communities & Associations
   communities_title?: string | null;
@@ -148,6 +160,8 @@ export interface BusinessCard {
   is_featured: boolean;
   published_at: string | null;
   deactivated_at: string | null;
+  validity_years?: number | null;
+  expires_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -176,6 +190,7 @@ export interface CardFormValues {
   visible_sections: VisibleSections;
   social_links: SocialLinks;
   services: string[];
+  products: CardProduct[];
   preferred_slug?: string;
   enquiry_success_message?: string;
 }

@@ -2,6 +2,7 @@ import { DEFAULT_VISIBLE_SECTIONS, getTemplateById } from './templates';
 import type {
   BusinessCard,
   CardFormValues,
+  CardProduct,
   CommunityMembership,
   PublicCommunityMembership,
 } from './types';
@@ -308,6 +309,7 @@ export function createEmptyCardFormValues(
       customUrl: '',
     },
     services: [],
+    products: [],
     preferred_slug: '',
   };
 }
@@ -353,6 +355,7 @@ export function createSampleBusinessCard(
       calendly: 'https://calendly.com/smartcardpro',
     },
     services: ['Strategy & Advisory', 'Digital Transformation', '24/7 Client Support'],
+    products: [],
     communities_title: 'Communities & Associations',
     communities_layout: 'grid',
     communities: [],
@@ -379,6 +382,43 @@ export function resolveCardGalleryUrls(card: {
     return fallback.filter((u): u is string => typeof u === 'string' && u.trim().length > 0);
   }
   return [];
+}
+
+export function resolveCardProducts(card: {
+  products?: CardProduct[] | null;
+  social_links?: unknown;
+}): CardProduct[] {
+  const raw = Array.isArray(card.products) && card.products.length > 0
+    ? card.products
+    : (card.social_links as { products?: unknown } | null | undefined)?.products;
+
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (p): p is CardProduct =>
+        Boolean(p && typeof p === 'object' && typeof p.name === 'string' && p.name.trim())
+    )
+    .map((p, idx) => ({
+      id: p.id || `prod-${idx + 1}`,
+      name: p.name.trim(),
+      photo_url: p.photo_url?.trim() || null,
+      price: p.price?.trim() || null,
+      description: p.description?.trim() || null,
+      link_url: p.link_url?.trim() || null,
+    }));
+}
+
+export function isExpiredTimestamp(isoDate: string | null | undefined): boolean {
+  if (!isoDate) return false;
+  const ts = Date.parse(isoDate);
+  if (Number.isNaN(ts)) return false;
+  return ts <= Date.now();
+}
+
+export function computeExpiryIsoFromYears(years: number): string {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() + years);
+  return d.toISOString();
 }
 
 export function resolveGoogleMapsEmbedUrl(

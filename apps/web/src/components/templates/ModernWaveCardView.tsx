@@ -7,6 +7,7 @@ import {
   buildWhatsAppShareUrl,
   normalizeUrl,
   resolveCardGalleryUrls,
+  resolveCardProducts,
   resolveGoogleMapsEmbedUrl,
   type BusinessCard,
 } from '@smartcard/shared';
@@ -30,6 +31,7 @@ import {
   Phone,
   QrCode,
   Share2,
+  ShoppingBag,
   Smartphone,
   UserPlus,
   X,
@@ -136,6 +138,8 @@ export function ModernWaveCardView({
   const galleryScrollRef = useRef<HTMLDivElement | null>(null);
 
   const galleryUrls = resolveCardGalleryUrls(card);
+  const productsList = resolveCardProducts(card);
+  const inquiryFormRef = useRef<HTMLDivElement | null>(null);
   const showMapSection = card.visible_sections?.map !== false;
   const mapEmbedUrl = showMapSection
     ? card.map_embed_url || resolveGoogleMapsEmbedUrl(card.google_maps_url, card.address)
@@ -529,6 +533,92 @@ export function ModernWaveCardView({
           {/* 2.2 Communities & Associations */}
           <CommunitiesSection card={card} accentColor={theme.accentColor} />
 
+          {/* 2.3 Our Products (with Photo) */}
+          {productsList.length > 0 ? (
+            <div className="space-y-2.5 pt-1">
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-1.5">
+                  <ShoppingBag className="h-4 w-4" style={{ color: theme.accentColor }} />
+                  <h3 className="text-xs font-black tracking-tight text-slate-900">
+                    Our Products
+                  </h3>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                    {productsList.length}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {productsList.map((prod) => (
+                  <div
+                    key={prod.id}
+                    className="w-44 shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-100 bg-white/95 shadow-xs flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="relative h-28 w-full bg-slate-100 flex items-center justify-center overflow-hidden">
+                        {prod.photo_url ? (
+                          <img
+                            src={prod.photo_url}
+                            alt={prod.name}
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <ShoppingBag className="h-7 w-7 text-slate-300" />
+                        )}
+                        {prod.price ? (
+                          <span
+                            style={{ backgroundColor: theme.accentColor }}
+                            className="absolute bottom-2 left-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs"
+                          >
+                            {prod.price}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="p-2.5">
+                        <h4 className="text-xs font-extrabold text-slate-900 line-clamp-1">
+                          {prod.name}
+                        </h4>
+                        {prod.description ? (
+                          <p className="mt-0.5 text-[10px] text-slate-500 line-clamp-2 leading-snug">
+                            {prod.description}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="px-2.5 pb-2.5">
+                      {prod.link_url ? (
+                        <a
+                          href={normalizeUrl(prod.link_url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ borderColor: `${theme.accentColor}40`, color: theme.accentColor }}
+                          className="flex w-full items-center justify-center gap-1 rounded-xl border bg-white py-1.5 text-[11px] font-bold transition hover:bg-slate-50"
+                        >
+                          <span>View Product</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLeadMsg(`Hi, I am interested in your product: ${prod.name}${prod.price ? ` (${prod.price})` : ''}.`);
+                            inquiryFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          }}
+                          style={{ backgroundColor: `${theme.accentColor}12`, color: theme.accentColor }}
+                          className="w-full rounded-xl py-1.5 text-[11px] font-bold transition hover:opacity-85"
+                        >
+                          Enquire Now
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           {/* 2.5 Horizontal Scrollable Gallery Slider */}
           {galleryUrls.length > 0 ? (
             <div className="space-y-2.5 pt-1">
@@ -780,7 +870,10 @@ export function ModernWaveCardView({
           ) : null}
 
           {/* 5. About Company & Direct Inquiry Form (Inline) */}
-          <div className="mt-2 rounded-3xl border border-slate-100 bg-white/95 p-4 shadow-sm space-y-3.5">
+          <div
+            ref={inquiryFormRef}
+            className="mt-2 rounded-3xl border border-slate-100 bg-white/95 p-4 shadow-sm space-y-3.5"
+          >
             <div
               className={`rounded-2xl border border-white/80 bg-gradient-to-r ${theme.bannerGradient} p-3 flex items-center gap-3`}
             >

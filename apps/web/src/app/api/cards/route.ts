@@ -102,6 +102,7 @@ export async function POST(request: Request) {
       visible_sections: v.visible_sections,
       social_links: v.social_links,
       services: v.services,
+      products: v.products,
       published_at: publish ? now : null,
     })
     .select('*')

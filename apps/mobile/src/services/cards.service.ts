@@ -4,6 +4,7 @@ import {
   cardInputSchema,
   normalizeTemplateId,
   resolveCardGalleryUrls,
+  resolveCardProducts,
   sanitizePublicCommunities,
   slugifyName,
   type BusinessCard,
@@ -78,6 +79,7 @@ function mapFormToDbPayload(values: CardFormValues) {
     visible_sections: v.visible_sections,
     social_links: v.social_links,
     services: v.services,
+    products: v.products,
   };
 }
 
@@ -109,6 +111,7 @@ export function cardToFormValues(card: BusinessCard): CardFormValues {
     },
     social_links: card.social_links || {},
     services: card.services || [],
+    products: resolveCardProducts(card),
     preferred_slug: card.slug || '',
   };
 }
@@ -269,13 +272,17 @@ export async function createCard(params: {
     .single();
 
   if (error) {
-    if (error.message.includes('gallery_urls')) {
-      const { gallery_urls, ...legacyPayload } = payload;
+    if (error.message.includes('gallery_urls') || error.message.includes('products')) {
+      const { gallery_urls, products, ...legacyPayload } = payload;
       const { data: retryData, error: retryError } = await supabase
         .from('cards')
         .insert({
           ...legacyPayload,
-          social_links: { ...(legacyPayload.social_links || {}), gallery_urls },
+          social_links: {
+            ...(legacyPayload.social_links || {}),
+            gallery_urls,
+            products,
+          },
           user_id: params.userId,
           slug,
           status,
@@ -320,13 +327,17 @@ export async function updateCard(params: {
     .single();
 
   if (error) {
-    if (error.message.includes('gallery_urls')) {
-      const { gallery_urls, ...legacyPayload } = payload;
+    if (error.message.includes('gallery_urls') || error.message.includes('products')) {
+      const { gallery_urls, products, ...legacyPayload } = payload;
       const { data: retryData, error: retryError } = await supabase
         .from('cards')
         .update({
           ...legacyPayload,
-          social_links: { ...(legacyPayload.social_links || {}), gallery_urls },
+          social_links: {
+            ...(legacyPayload.social_links || {}),
+            gallery_urls,
+            products,
+          },
           slug: nextSlug,
         })
         .eq('id', params.cardId)
@@ -548,7 +559,7 @@ async function readLocalImageBytes(params: {
 export async function uploadCardImage(params: {
   userId: string;
   localUri: string;
-  kind: 'avatar' | 'cover' | 'logo' | 'gallery' | 'community';
+  kind: 'avatar' | 'cover' | 'logo' | 'gallery' | 'community' | 'product';
   mimeType?: string;
   base64?: string | null;
 }): Promise<string> {
