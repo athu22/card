@@ -6,7 +6,7 @@ import {
   type CardFormValues,
 } from '@smartcard/shared';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, Platform, ScrollView, Text, View } from 'react-native';
 
 type PreviewInput = Pick<
@@ -74,6 +74,25 @@ export function CardPreview({ card }: { card: PreviewInput }) {
   const [coverError, setCoverError] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
   const [logoError, setLogoError] = useState(false);
+
+  const gallery = resolveCardGalleryUrls(card);
+  const galleryScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+  const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
+
+  useEffect(() => {
+    if (gallery.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveGalleryIdx((prev) => {
+        const next = (prev + 1) % gallery.length;
+        galleryScrollRef.current?.scrollTo({
+          x: next * 160,
+          animated: true,
+        });
+        return next;
+      });
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [gallery.length]);
 
   useEffect(() => {
     setCoverError(false);
@@ -366,41 +385,53 @@ export function CardPreview({ card }: { card: PreviewInput }) {
           </View>
         ) : null}
 
-        {/* Gallery Slider */}
-        {(() => {
-          const gallery = resolveCardGalleryUrls(card);
-          if (gallery.length === 0) return null;
-          return (
-            <View className="mt-4">
-              <View className="mb-2 flex-row items-center justify-between">
-                <Text
-                  style={{ color: tpl.previewText }}
-                  className="text-xs font-bold"
-                >
-                  Gallery
-                </Text>
-                <Text className="text-[10px] font-semibold text-slate-400">
-                  Swipe ({gallery.length})
-                </Text>
-              </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 10 }}
+        {/* Gallery Slider (Auto-sliding) */}
+        {gallery.length > 0 ? (
+          <View className="mt-4">
+            <View className="mb-2 flex-row items-center justify-between">
+              <Text
+                style={{ color: tpl.previewText }}
+                className="text-xs font-bold"
               >
-                {gallery.map((uri, idx) => (
-                  <Image
-                    key={`${uri}-${idx}`}
-                    source={{ uri }}
-                    style={{ width: 150, height: 105, borderRadius: 16 }}
-                    className="border border-slate-200 bg-slate-100"
-                    resizeMode="cover"
+                Gallery
+              </Text>
+              <Text className="text-[10px] font-semibold text-slate-400">
+                {activeGalleryIdx + 1}/{gallery.length}
+              </Text>
+            </View>
+            <ScrollView
+              ref={galleryScrollRef}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 10 }}
+            >
+              {gallery.map((uri, idx) => (
+                <Image
+                  key={`${uri}-${idx}`}
+                  source={{ uri }}
+                  style={{ width: 150, height: 105, borderRadius: 16 }}
+                  className="border border-slate-200 bg-slate-100"
+                  resizeMode="cover"
+                />
+              ))}
+            </ScrollView>
+            {gallery.length > 1 ? (
+              <View className="mt-2 flex-row items-center justify-center gap-1">
+                {gallery.map((_, idx) => (
+                  <View
+                    key={`gdot-${idx}`}
+                    style={{
+                      backgroundColor: idx === activeGalleryIdx ? accent : '#cbd5e1',
+                      width: idx === activeGalleryIdx ? 14 : 6,
+                      height: 6,
+                      borderRadius: 3,
+                    }}
                   />
                 ))}
-              </ScrollView>
-            </View>
-          );
-        })()}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
 
         {/* Social Media Icons */}
         {sections.social && socialPills.length > 0 ? (

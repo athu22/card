@@ -34,7 +34,7 @@ import {
   X,
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export interface ModernWaveTheme {
   id: string;
@@ -129,15 +129,49 @@ export function ModernWaveCardView({
   const [showInquiryModal, setShowInquiryModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [activeGalleryIndex, setActiveGalleryIndex] = useState(0);
+  const [isGalleryPaused, setIsGalleryPaused] = useState(false);
   const galleryScrollRef = useRef<HTMLDivElement | null>(null);
 
   const galleryUrls = resolveCardGalleryUrls(card);
 
-  const scrollGallery = (direction: 'left' | 'right') => {
-    if (!galleryScrollRef.current) return;
-    const delta = direction === 'left' ? -240 : 240;
-    galleryScrollRef.current.scrollBy({ left: delta, behavior: 'smooth' });
+  const scrollToGalleryIndex = (index: number) => {
+    const container = galleryScrollRef.current;
+    if (!container || galleryUrls.length === 0) return;
+    const clamped = ((index % galleryUrls.length) + galleryUrls.length) % galleryUrls.length;
+    setActiveGalleryIndex(clamped);
+    const child = container.children[clamped] as HTMLElement | undefined;
+    if (child) {
+      container.scrollTo({
+        left: child.offsetLeft - container.offsetLeft,
+        behavior: 'smooth',
+      });
+    }
   };
+
+  const scrollGallery = (direction: 'left' | 'right') => {
+    const next = direction === 'left' ? activeGalleryIndex - 1 : activeGalleryIndex + 1;
+    scrollToGalleryIndex(next);
+  };
+
+  useEffect(() => {
+    if (galleryUrls.length <= 1 || isGalleryPaused || lightboxIndex !== null) return;
+    const timer = setInterval(() => {
+      setActiveGalleryIndex((prev) => {
+        const next = (prev + 1) % galleryUrls.length;
+        const container = galleryScrollRef.current;
+        const child = container?.children[next] as HTMLElement | undefined;
+        if (container && child) {
+          container.scrollTo({
+            left: child.offsetLeft - container.offsetLeft,
+            behavior: 'smooth',
+          });
+        }
+        return next;
+      });
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [galleryUrls.length, isGalleryPaused, lightboxIndex]);
 
   // Form states
   const [leadName, setLeadName] = useState('');
@@ -547,6 +581,10 @@ export function ModernWaveCardView({
 
               <div
                 ref={galleryScrollRef}
+                onMouseEnter={() => setIsGalleryPaused(true)}
+                onMouseLeave={() => setIsGalleryPaused(false)}
+                onTouchStart={() => setIsGalleryPaused(true)}
+                onTouchEnd={() => setIsGalleryPaused(false)}
                 className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {galleryUrls.map((imgUrl, idx) => (
@@ -554,7 +592,7 @@ export function ModernWaveCardView({
                     key={`${imgUrl}-${idx}`}
                     type="button"
                     onClick={() => setLightboxIndex(idx)}
-                    className="group relative h-32 w-44 shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-100 bg-slate-100 shadow-xs transition active:scale-[0.98]"
+                    className="group relative h-36 w-52 shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-100 bg-slate-100 shadow-xs transition active:scale-[0.98]"
                   >
                     <img
                       src={imgUrl}
@@ -569,6 +607,27 @@ export function ModernWaveCardView({
                   </button>
                 ))}
               </div>
+
+              {galleryUrls.length > 1 ? (
+                <div className="flex items-center justify-center gap-1.5 pt-0.5">
+                  {galleryUrls.map((_, idx) => (
+                    <button
+                      key={`dot-${idx}`}
+                      type="button"
+                      onClick={() => scrollToGalleryIndex(idx)}
+                      aria-label={`Go to slide ${idx + 1}`}
+                      style={
+                        idx === activeGalleryIndex
+                          ? { backgroundColor: theme.accentColor }
+                          : undefined
+                      }
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === activeGalleryIndex ? 'w-4' : 'w-1.5 bg-slate-300'
+                      }`}
+                    />
+                  ))}
+                </div>
+              ) : null}
             </div>
           ) : null}
 

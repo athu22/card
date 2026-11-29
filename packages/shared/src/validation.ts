@@ -116,6 +116,7 @@ export const cardInputSchema = z.object({
     .max(70)
     .optional()
     .or(z.literal('')),
+  enquiry_success_message: z.string().trim().max(240).optional().or(z.literal('')),
 });
 
 export type ValidatedCardInput = z.infer<typeof cardInputSchema>;
@@ -127,14 +128,91 @@ export const slugSchema = z
   .max(80)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Invalid slug format');
 
+/**
+ * Validates Indian mobile numbers: 10 digits starting with 6-9,
+ * optionally prefixed with +91, 91, or 0 (spaces/hyphens ignored).
+ */
+export function normalizeIndianMobile(input: string): string {
+  const digits = input.replace(/[^\d]/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits.slice(2);
+  }
+  if (digits.length === 11 && digits.startsWith('0')) {
+    return digits.slice(1);
+  }
+  return digits;
+}
+
+export function isValidIndianMobile(input: string): boolean {
+  const normalized = normalizeIndianMobile(input);
+  return /^[6-9]\d{9}$/.test(normalized);
+}
+
+export const ENQUIRY_TYPES = [
+  'General Enquiry',
+  'Product / Service Quote',
+  'Partnership / Collaboration',
+  'Consultation / Demo',
+  'Support',
+] as const;
+
 export const cardLeadInputSchema = z.object({
-  visitor_name: z.string().trim().min(2, 'Name is required').max(80),
+  visitor_name: z
+    .string()
+    .trim()
+    .min(2, 'Full name is required (min 2 characters)')
+    .max(80, 'Full name is too long'),
+  visitor_phone: z
+    .string()
+    .trim()
+    .min(1, 'Mobile number is required')
+    .refine(isValidIndianMobile, {
+      message: 'Please enter a valid 10-digit Indian mobile number (e.g. 9876543210)',
+    }),
   visitor_email: z
     .string()
     .trim()
-    .email('Please enter a valid email')
+    .email('Please enter a valid email address')
     .optional()
     .or(z.literal('')),
-  visitor_phone: z.string().trim().max(30).optional().or(z.literal('')),
-  message: z.string().trim().max(600).optional().or(z.literal('')),
+  company_name: z.string().trim().max(100).optional().or(z.literal('')),
+  enquiry_type: z.string().trim().max(60).optional().or(z.literal('')),
+  message: z
+    .string()
+    .trim()
+    .min(3, 'Please enter your message or requirement (min 3 characters)')
+    .max(600, 'Message must be 600 characters or less'),
+  // Spam honeypot field: must remain empty
+  website_hp: z.string().max(0, 'Spam detected').optional().or(z.literal('')),
 });
+
+export const leadUpdateSchema = z.object({
+  status: z.enum(['new', 'contacted', 'converted', 'lost']).optional(),
+  internal_notes: z.string().trim().max(1000).optional().nullable(),
+});
+
+export const catalogueItemSchema = z
+  .object({
+    card_id: z.string().uuid('Valid card ID is required'),
+    name: z.string().trim().min(2, 'Product/Service name is required').max(100),
+    description: z.string().trim().max(500).optional().or(z.literal('')).nullable(),
+    image_url: optionalRemoteImageUrlSchema.nullable(),
+    price: z.number().nonnegative('Price cannot be negative').max(99999999).nullable().optional(),
+    offer_price: z
+      .number()
+      .nonnegative('Offer price cannot be negative')
+      .max(99999999)
+      .nullable()
+      .optional(),
+    is_enabled: z.boolean().default(true),
+    sort_order: z.number().int().min(0).default(0),
+  })
+  .refine(
+    (data) => {
+      if (data.price != null && data.offer_price != null) {
+        return data.offer_price <= data.price;
+      }
+      return true;
+    },
+    { message: 'Offer price must be less than or equal to regular price', path: ['offer_price'] }
+  );

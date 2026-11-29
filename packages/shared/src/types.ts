@@ -29,7 +29,7 @@ export type UserRole = 'customer' | 'admin';
 
 export type PlanTier = 'free' | 'pro' | 'business';
 
-export type LeadStatus = 'new' | 'contacted' | 'converted';
+export type LeadStatus = 'new' | 'contacted' | 'converted' | 'lost';
 
 export interface SocialLinks {
   linkedin?: string;
@@ -93,6 +93,7 @@ export interface BusinessCard {
   // Links & Services
   social_links: SocialLinks;
   services: string[];
+  enquiry_success_message?: string | null;
 
   // Analytics & Admin
   views_count: number;
@@ -129,6 +130,7 @@ export interface CardFormValues {
   social_links: SocialLinks;
   services: string[];
   preferred_slug?: string;
+  enquiry_success_message?: string;
 }
 
 export interface CardLead {
@@ -138,9 +140,13 @@ export interface CardLead {
   visitor_name: string;
   visitor_email: string | null;
   visitor_phone: string | null;
+  company_name?: string | null;
+  enquiry_type?: string | null;
   message: string | null;
   status: LeadStatus;
+  internal_notes?: string | null;
   created_at: string;
+  updated_at?: string;
   card?: {
     id: string;
     full_name: string;
@@ -148,12 +154,37 @@ export interface CardLead {
   } | null;
 }
 
+export interface CatalogueItem {
+  id: string;
+  card_id: string;
+  user_id: string;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+  price: number | null;
+  offer_price: number | null;
+  currency: string;
+  is_enabled: boolean;
+  sort_order: number;
+  clicks_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface CardAnalyticsEvent {
   id: string;
   card_id: string;
-  event_type: 'view' | 'whatsapp_click' | 'save_contact' | 'link_click' | 'qr_scan';
+  event_type:
+    | 'view'
+    | 'whatsapp_click'
+    | 'call_click'
+    | 'save_contact'
+    | 'catalogue_click'
+    | 'link_click'
+    | 'qr_scan';
   referrer: string | null;
   user_agent: string | null;
+  metadata?: Record<string, unknown> | null;
   created_at: string;
 }
 
