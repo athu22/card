@@ -614,90 +614,61 @@ export function ModernWaveCardView({
             </div>
           ) : null}
 
-          {/* 3. Contact Info + Live QR Code Row (Side-by-Side!) */}
-          <div className="flex flex-row gap-2.5 items-stretch pt-1">
-            {/* Left Card: Direct Contact Details */}
-            <div className="flex-1 min-w-0 rounded-2xl border border-slate-100 bg-white/95 p-3 shadow-xs space-y-2.5 flex flex-col justify-center">
-              {card.email ? (
-                <a
-                  href={`mailto:${card.email}`}
-                  className="flex items-center gap-2 text-xs text-slate-700 hover:text-slate-900 transition truncate"
-                >
-                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
-                    <Mail className="h-3 w-3" />
-                  </div>
-                  <span className="truncate font-semibold">{card.email}</span>
-                </a>
-              ) : null}
-
-              {card.website ? (
-                <a
-                  href={normalizeUrl(card.website)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between text-xs text-slate-700 hover:text-slate-900 transition truncate"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                      <Globe className="h-3 w-3" />
+          {/* 3. Direct Contact Details Card */}
+          {card.email || card.website || card.address ? (
+            <div className="pt-1">
+              <div className="w-full rounded-2xl border border-slate-100 bg-white/95 p-3.5 shadow-xs space-y-2.5 flex flex-col justify-center">
+                {card.email ? (
+                  <a
+                    href={`mailto:${card.email}`}
+                    className="flex items-center gap-2.5 text-xs text-slate-700 hover:text-slate-900 transition truncate"
+                  >
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                      <Mail className="h-3.5 w-3.5" />
                     </div>
-                    <span className="truncate font-semibold">
-                      {card.website.replace(/^https?:\/\//, '')}
-                    </span>
-                  </div>
-                  <ExternalLink className="h-3 w-3 shrink-0 text-slate-400 ml-1" />
-                </a>
-              ) : null}
+                    <span className="truncate font-semibold">{card.email}</span>
+                  </a>
+                ) : null}
 
-              {card.address ? (
-                <a
-                  href={
-                    card.google_maps_url
-                      ? normalizeUrl(card.google_maps_url)
-                      : `https://maps.google.com/?q=${encodeURIComponent(card.address)}`
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-xs text-slate-700 hover:text-slate-900 transition"
-                >
-                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-500">
-                    <MapPin className="h-3 w-3" />
-                  </div>
-                  <span className="font-semibold line-clamp-1">{card.address}</span>
-                </a>
-              ) : null}
-            </div>
+                {card.website ? (
+                  <a
+                    href={normalizeUrl(card.website)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between text-xs text-slate-700 hover:text-slate-900 transition truncate"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                        <Globe className="h-3.5 w-3.5" />
+                      </div>
+                      <span className="truncate font-semibold">
+                        {card.website.replace(/^https?:\/\//, '')}
+                      </span>
+                    </div>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400 ml-1" />
+                  </a>
+                ) : null}
 
-            {/* Right Card: Dynamic Live QR Code */}
-            <div className="w-28 sm:w-32 shrink-0 rounded-2xl border border-slate-100 bg-white/95 p-2 shadow-xs flex flex-col items-center justify-center text-center">
-              <div className="p-1 rounded-xl bg-white border border-slate-100 shadow-xs">
-                <QRCodeCanvas
-                  value={publicUrl}
-                  size={76}
-                  level="M"
-                  includeMargin={false}
-                  fgColor="#0f172a"
-                  bgColor="#ffffff"
-                  imageSettings={
-                    card.logo_url
-                      ? {
-                          src: card.logo_url,
-                          x: undefined,
-                          y: undefined,
-                          height: 18,
-                          width: 18,
-                          excavate: true,
-                        }
-                      : undefined
-                  }
-                />
+                {card.address ? (
+                  <a
+                    href={
+                      card.google_maps_url
+                        ? normalizeUrl(card.google_maps_url)
+                        : `https://maps.google.com/?q=${encodeURIComponent(card.address)}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2.5 text-xs text-slate-700 hover:text-slate-900 transition"
+                  >
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-500">
+                      <MapPin className="h-3.5 w-3.5" />
+                    </div>
+                    <span className="font-semibold line-clamp-1">{card.address}</span>
+                  </a>
+                ) : null}
               </div>
-              <p className="mt-1.5 text-[9px] font-bold text-slate-600 flex items-center justify-center gap-1 leading-tight">
-                <QrCode className="h-2.5 w-2.5 text-slate-500 shrink-0" />
-                <span>Scan to Save</span>
-              </p>
             </div>
-          </div>
+          ) : null}
 
           {/* 3.5 Small Interactive Location Map */}
           {mapExternalUrl ? (
@@ -808,12 +779,11 @@ export function ModernWaveCardView({
             </div>
           ) : null}
 
-          {/* 5. About Company / Bio Banner */}
-          <div
-            onClick={() => setShowInquiryModal(true)}
-            className={`cursor-pointer rounded-2xl border border-white/80 bg-gradient-to-r ${theme.bannerGradient} p-3.5 shadow-sm transition hover:opacity-95 active:scale-[0.99] flex items-center justify-between mt-2`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
+          {/* 5. About Company & Direct Inquiry Form (Inline) */}
+          <div className="mt-2 rounded-3xl border border-slate-100 bg-white/95 p-4 shadow-sm space-y-3.5">
+            <div
+              className={`rounded-2xl border border-white/80 bg-gradient-to-r ${theme.bannerGradient} p-3 flex items-center gap-3`}
+            >
               <div
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
                 style={{ backgroundColor: theme.accentColor }}
@@ -821,17 +791,99 @@ export function ModernWaveCardView({
                 <Info className="h-5 w-5" />
               </div>
               <div className="min-w-0 text-left">
-                <h4 className="text-xs font-bold text-slate-900 truncate">
+                <h4 className="text-xs font-black text-slate-900 truncate">
                   About {card.company || card.full_name}
                 </h4>
-                <p className="text-[11px] font-medium text-slate-600 truncate">
+                <p className="text-[11px] font-medium text-slate-600 leading-relaxed">
                   {card.bio || 'Company • Services • Vision • Contact'}
                 </p>
               </div>
             </div>
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-xs">
-              <ChevronRight className="h-4 w-4" />
+
+            {card.visible_sections?.inquiry !== false ? (
+              <form onSubmit={handleSubmitLead} className="space-y-2.5">
+                <h5 className="text-xs font-extrabold text-slate-800 px-0.5">
+                  Send an Inquiry to {card.full_name}
+                </h5>
+                <input
+                  type="text"
+                  required
+                  placeholder="Your Name *"
+                  value={leadName}
+                  onChange={(e) => setLeadName(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                />
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <input
+                    type="tel"
+                    placeholder="Phone / WhatsApp"
+                    value={leadPhone}
+                    onChange={(e) => setLeadPhone(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                  />
+                  <input
+                    type="email"
+                    placeholder="Email Address"
+                    value={leadEmail}
+                    onChange={(e) => setLeadEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <textarea
+                  rows={3}
+                  placeholder="Your message or inquiry..."
+                  value={leadMsg}
+                  onChange={(e) => setLeadMsg(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                />
+                {leadFeedback ? (
+                  <p className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700">
+                    {leadFeedback}
+                  </p>
+                ) : null}
+                <button
+                  type="submit"
+                  disabled={leadSubmitting}
+                  style={{ backgroundColor: theme.accentColor }}
+                  className="w-full py-3 text-xs font-bold text-white transition rounded-xl hover:opacity-95 disabled:opacity-60 shadow-md active:scale-[0.99]"
+                >
+                  {leadSubmitting ? 'Sending...' : 'Send Message'}
+                </button>
+              </form>
+            ) : null}
+          </div>
+
+          {/* 6. Large QR Code Scanner at the Bottom */}
+          <div className="mt-2 rounded-3xl border border-slate-100 bg-white/95 p-5 shadow-sm flex flex-col items-center justify-center text-center">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm">
+              <QRCodeCanvas
+                value={publicUrl}
+                size={180}
+                level="M"
+                includeMargin={false}
+                fgColor="#0f172a"
+                bgColor="#ffffff"
+                imageSettings={
+                  card.logo_url
+                    ? {
+                        src: card.logo_url,
+                        x: undefined,
+                        y: undefined,
+                        height: 38,
+                        width: 38,
+                        excavate: true,
+                      }
+                    : undefined
+                }
+              />
             </div>
+            <div className="mt-3 flex items-center justify-center gap-1.5 text-xs font-extrabold text-slate-900">
+              <QrCode className="h-4 w-4" style={{ color: theme.accentColor }} />
+              <span>Scan QR to Save Contact</span>
+            </div>
+            <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+              Point your phone camera to open &amp; save this digital card
+            </p>
           </div>
 
         </div>
