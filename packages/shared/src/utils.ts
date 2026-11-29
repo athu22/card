@@ -1,5 +1,10 @@
 import { DEFAULT_VISIBLE_SECTIONS, getTemplateById } from './templates';
-import type { BusinessCard, CardFormValues } from './types';
+import type {
+  BusinessCard,
+  CardFormValues,
+  CommunityMembership,
+  PublicCommunityMembership,
+} from './types';
 
 export function slugifyName(input: string): string {
   const base = input
@@ -348,6 +353,9 @@ export function createSampleBusinessCard(
       calendly: 'https://calendly.com/smartcardpro',
     },
     services: ['Strategy & Advisory', 'Digital Transformation', '24/7 Client Support'],
+    communities_title: 'Communities & Associations',
+    communities_layout: 'grid',
+    communities: [],
     views_count: 1420,
     whatsapp_clicks_count: 318,
     is_featured: true,
@@ -416,4 +424,48 @@ export function resolveGoogleMapsEmbedUrl(
   }
 
   return null;
+}
+
+export const COMMUNITY_SUGGESTIONS: Array<{
+  short_code: string;
+  name: string;
+  website_url?: string;
+}> = [
+  { short_code: 'BNI', name: 'Business Network International', website_url: 'https://www.bni.com' },
+  {
+    short_code: 'CREDAI',
+    name: "Confederation of Real Estate Developers' Associations of India",
+    website_url: 'https://credai.org',
+  },
+  { short_code: 'Rotary', name: 'Rotary Club', website_url: 'https://www.rotary.org' },
+  { short_code: 'Lions', name: 'Lions Club', website_url: 'https://www.lionsclubs.org' },
+  { short_code: 'JCI', name: 'Junior Chamber International', website_url: 'https://jci.cc' },
+  { short_code: 'Chamber', name: 'Chamber of Commerce' },
+  { short_code: 'TiE', name: 'TiE (The Indus Entrepreneurs)', website_url: 'https://tie.org' },
+  { short_code: 'NIMA', name: 'NIMA' },
+];
+
+export function sanitizePublicCommunities(
+  rows: Array<Partial<CommunityMembership>> | null | undefined
+): PublicCommunityMembership[] {
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .filter((row) => row && row.id && row.card_id && row.name && row.is_visible !== false)
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    .map((row) => ({
+      id: row.id!,
+      card_id: row.card_id!,
+      name: row.name!,
+      short_code: row.short_code ?? null,
+      logo_url: row.logo_url ?? null,
+      chapter_name: row.chapter_name ?? null,
+      member_name: row.member_name ?? null,
+      membership_id: row.show_membership_id ? (row.membership_id ?? null) : null,
+      show_membership_id: Boolean(row.show_membership_id),
+      designation: row.designation ?? null,
+      start_year: typeof row.start_year === 'number' ? row.start_year : null,
+      description: row.description ?? null,
+      website_url: row.website_url ?? null,
+      sort_order: row.sort_order ?? 0,
+    }));
 }

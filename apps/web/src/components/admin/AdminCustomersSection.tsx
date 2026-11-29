@@ -7,6 +7,7 @@ import {
   type SubscriptionStatus,
 } from '@smartcard/shared';
 import {
+  Award,
   Ban,
   Check,
   Copy,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import type { AdminCardRow, AdminCustomerRow } from '@/lib/admin-data';
+import { CardCommunitiesManagerModal } from './CardCommunitiesManagerModal';
 
 interface AdminCustomersSectionProps {
   customers: AdminCustomerRow[];
@@ -40,6 +42,7 @@ export function AdminCustomersSection({
   const [statusFilter, setStatusFilter] = useState<'all' | CardStatus>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [communitiesCard, setCommunitiesCard] = useState<AdminCardRow | null>(null);
 
   const [editingCustomer, setEditingCustomer] = useState<AdminCustomerRow | null>(null);
   const [editName, setEditName] = useState('');
@@ -523,6 +526,14 @@ export function AdminCustomersSection({
                       <div className="inline-flex items-center gap-2">
                         <button
                           type="button"
+                          onClick={() => setCommunitiesCard(card)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                        >
+                          <Award className="h-3.5 w-3.5" />
+                          Communities
+                        </button>
+                        <button
+                          type="button"
                           disabled={busyId === card.id}
                           onClick={() => handleToggleCardStatus(card.id, card.status)}
                           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
@@ -666,6 +677,16 @@ export function AdminCustomersSection({
             </form>
           </div>
         </div>
+      ) : null}
+
+      {communitiesCard ? (
+        <CardCommunitiesManagerModal
+          cardId={communitiesCard.id}
+          cardName={communitiesCard.full_name}
+          cardSlug={communitiesCard.slug}
+          onClose={() => setCommunitiesCard(null)}
+          onNotify={onNotify}
+        />
       ) : null}
     </div>
   );

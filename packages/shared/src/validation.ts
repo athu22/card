@@ -69,6 +69,7 @@ export const visibleSectionsSchema = z
     social: z.boolean().default(true),
     map: z.boolean().default(true),
     inquiry: z.boolean().default(true),
+    communities: z.boolean().default(true),
   })
   .default(DEFAULT_VISIBLE_SECTIONS);
 
@@ -109,6 +110,8 @@ export const cardInputSchema = z.object({
   visible_sections: visibleSectionsSchema,
   social_links: socialLinksSchema.default({}),
   services: z.array(z.string().trim().min(1).max(50)).max(12).default([]),
+  communities_title: z.string().trim().max(80).optional().or(z.literal('')),
+  communities_layout: z.enum(['grid', 'scroll']).default('grid'),
   preferred_slug: z
     .string()
     .trim()
@@ -127,6 +130,46 @@ export const slugSchema = z
   .min(2)
   .max(80)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Invalid slug format');
+
+export const communityMembershipInputSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Community or association name is required (min 2 characters)')
+    .max(120),
+  short_code: z.string().trim().max(20).optional().or(z.literal('')),
+  logo_url: optionalRemoteImageUrlSchema,
+  chapter_name: z.string().trim().max(100).optional().or(z.literal('')),
+  member_name: z.string().trim().max(80).optional().or(z.literal('')),
+  membership_id: z.string().trim().max(60).optional().or(z.literal('')),
+  show_membership_id: z.boolean().default(false),
+  designation: z.string().trim().max(80).optional().or(z.literal('')),
+  start_year: z
+    .union([
+      z.number().int().min(1900, 'Enter a valid year (1900-2100)').max(2100),
+      z.null(),
+    ])
+    .optional(),
+  description: z.string().trim().max(500).optional().or(z.literal('')),
+  website_url: optionalUrlSchema,
+  is_visible: z.boolean().default(true),
+  sort_order: z.number().int().min(0).max(500).default(0),
+});
+
+export type ValidatedCommunityMembershipInput = z.infer<
+  typeof communityMembershipInputSchema
+>;
+
+export const communitiesSettingsSchema = z.object({
+  communities_title: z
+    .string()
+    .trim()
+    .min(2, 'Section title must be at least 2 characters')
+    .max(80)
+    .default('Communities & Associations'),
+  communities_layout: z.enum(['grid', 'scroll']).default('grid'),
+  section_enabled: z.boolean().optional(),
+});
 
 /**
  * Validates Indian mobile numbers: 10 digits starting with 6-9,

@@ -1,4 +1,12 @@
-import { buildPublicCardUrl, type BusinessCard, type CardStatus } from '@smartcard/shared';
+import {
+  buildPublicCardUrl,
+  normalizeUrl,
+  resolveGoogleMapsEmbedUrl,
+  sanitizePublicCommunities,
+  type BusinessCard,
+  type CardStatus,
+  type PublicCommunityMembership,
+} from '@smartcard/shared';
 import { headers } from 'next/headers';
 import { getSupabaseAdminClient } from './supabase/admin';
 import { createServerSupabaseClient } from './supabase/server';
@@ -31,6 +39,73 @@ export async function getPublicCardUrlForRequest(slug: string): Promise<string> 
   return buildPublicCardUrl(baseUrl, slug);
 }
 
+const SHORT_MAP_HOSTS = new Set(['maps.app.goo.gl', 'goo.gl', 'g.co']);
+
+async function resolveCardMapEmbedUrl(
+  googleMapsUrl: string | null | undefined,
+  address: string | null | undefined
+): Promise<string | null> {
+  const direct = resolveGoogleMapsEmbedUrl(googleMapsUrl, null);
+  if (direct) return direct;
+
+  const raw = googleMapsUrl?.trim();
+  if (raw) {
+    try {
+      const parsed = new URL(normalizeUrl(raw));
+      if (SHORT_MAP_HOSTS.has(parsed.hostname.toLowerCase())) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2500);
+        try {
+          const res = await fetch(parsed.toString(), {
+            method: 'HEAD',
+            redirect: 'follow',
+            signal: controller.signal,
+          });
+          const resolvedEmbed = resolveGoogleMapsEmbedUrl(res.url, address);
+          if (resolvedEmbed) return resolvedEmbed;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+    } catch {
+      // Ignore network/timeout errors and fall back to address
+    }
+  }
+
+  return resolveGoogleMapsEmbedUrl(null, address);
+}
+
+async function attachPublicCommunities(
+  client: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>> | ReturnType<typeof getSupabaseAdminClient>,
+  card: BusinessCard
+): Promise<BusinessCard> {
+  const mapEmbedPromise = resolveCardMapEmbedUrl(card.google_maps_url, card.address);
+  try {
+    const [{ data, error }, mapEmbedUrl] = await Promise.all([
+      client
+        .from('card_communities')
+        .select(
+          'id, card_id, name, short_code, logo_url, chapter_name, member_name, membership_id, show_membership_id, designation, start_year, description, website_url, is_visible, sort_order'
+        )
+        .eq('card_id', card.id)
+        .eq('is_visible', true)
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true }),
+      mapEmbedPromise,
+    ]);
+
+    if (error || !data) {
+      return { ...card, communities: [], map_embed_url: mapEmbedUrl };
+    }
+
+    const sanitized: PublicCommunityMembership[] = sanitizePublicCommunities(data);
+    return { ...card, communities: sanitized, map_embed_url: mapEmbedUrl };
+  } catch {
+    const mapEmbedUrl = await mapEmbedPromise;
+    return { ...card, communities: [], map_embed_url: mapEmbedUrl };
+  }
+}
+
 export async function getPublicCardLookup(slug: string): Promise<PublicCardLookup> {
   const supabase = await createServerSupabaseClient();
   if (supabase) {
@@ -55,7 +130,8 @@ export async function getPublicCardLookup(slug: string): Promise<PublicCardLooku
       } catch {
         // Ignore if admin key or is_blocked column is not yet present
       }
-      return { state: 'published', card: data as BusinessCard };
+      const cardWithCommunities = await attachPublicCommunities(supabase, data as BusinessCard);
+      return { state: 'published', card: cardWithCommunities };
     }
   }
 
@@ -88,7 +164,8 @@ export async function getPublicCardLookup(slug: string): Promise<PublicCardLooku
           .eq('id', statusRow.id)
           .maybeSingle();
         if (fullCard) {
-          return { state: 'published', card: fullCard as BusinessCard };
+          const cardWithCommunities = await attachPublicCommunities(admin, fullCard as BusinessCard);
+          return { state: 'published', card: cardWithCommunities };
         }
       }
       return {

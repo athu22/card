@@ -16,6 +16,8 @@ export type FontFamilyOption = 'sans' | 'serif' | 'mono' | 'display';
 
 export type ButtonStyleOption = 'rounded' | 'pill' | 'sharp' | 'outline';
 
+export type CommunityLayoutOption = 'grid' | 'scroll';
+
 export interface VisibleSections {
   about: boolean;
   contact: boolean;
@@ -23,6 +25,45 @@ export interface VisibleSections {
   social: boolean;
   map: boolean;
   inquiry: boolean;
+  communities?: boolean;
+}
+
+export interface CommunityMembership {
+  id: string;
+  card_id: string;
+  user_id: string;
+  name: string;
+  short_code: string | null;
+  logo_url: string | null;
+  chapter_name: string | null;
+  member_name: string | null;
+  membership_id: string | null;
+  show_membership_id: boolean;
+  designation: string | null;
+  start_year: number | null;
+  description: string | null;
+  website_url: string | null;
+  is_visible: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicCommunityMembership {
+  id: string;
+  card_id: string;
+  name: string;
+  short_code: string | null;
+  logo_url: string | null;
+  chapter_name: string | null;
+  member_name: string | null;
+  membership_id: string | null;
+  show_membership_id: boolean;
+  designation: string | null;
+  start_year: number | null;
+  description: string | null;
+  website_url: string | null;
+  sort_order: number;
 }
 
 export type UserRole = 'customer' | 'admin';
@@ -77,6 +118,7 @@ export interface BusinessCard {
   website: string | null;
   address: string | null;
   google_maps_url: string | null;
+  map_embed_url?: string | null;
 
   // Media
   avatar_url: string | null;
@@ -93,6 +135,11 @@ export interface BusinessCard {
   // Links & Services
   social_links: SocialLinks;
   services: string[];
+
+  // Communities & Associations
+  communities_title?: string | null;
+  communities_layout?: CommunityLayoutOption;
+  communities?: PublicCommunityMembership[];
   enquiry_success_message?: string | null;
 
   // Analytics & Admin

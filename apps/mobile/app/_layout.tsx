@@ -56,6 +56,14 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
+            name="card/[id]/communities"
+            options={{
+              headerShown: true,
+              title: 'Communities & Associations',
+              headerBackTitle: 'Back',
+            }}
+          />
+          <Stack.Screen
             name="card/[id]/publish"
             options={{
               headerShown: true,

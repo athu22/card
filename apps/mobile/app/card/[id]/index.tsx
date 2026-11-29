@@ -153,6 +153,12 @@ export default function CardHubScreen() {
               route: `/card/${card.id}/customize` as const,
             },
             {
+              title: 'Communities',
+              icon: 'ribbon-outline' as const,
+              tone: 'blue',
+              route: `/card/${card.id}/communities` as const,
+            },
+            {
               title: 'Publish Status',
               icon: 'rocket-outline' as const,
               tone: 'blue',

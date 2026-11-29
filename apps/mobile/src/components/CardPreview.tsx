@@ -2,6 +2,7 @@ import {
   DEFAULT_VISIBLE_SECTIONS,
   getTemplateById,
   resolveCardGalleryUrls,
+  sanitizePublicCommunities,
   type BusinessCard,
   type CardFormValues,
 } from '@smartcard/shared';
@@ -34,7 +35,11 @@ type PreviewInput = Pick<
   | 'visible_sections'
   | 'social_links'
   | 'services'
->;
+> & {
+  communities_title?: string | null;
+  communities_layout?: 'grid' | 'scroll';
+  communities?: BusinessCard['communities'];
+};
 
 export function CardPreview({ card }: { card: PreviewInput }) {
   const tpl = getTemplateById(card.template_id);
@@ -435,15 +440,91 @@ export function CardPreview({ card }: { card: PreviewInput }) {
 
         {/* Small Location Map Card */}
         {sections.map && (card.google_maps_url || card.address) ? (
-          <View className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-            <View className="flex-row items-center justify-between px-3 py-2.5 bg-white/90">
-              <View className="flex-row items-center flex-1 mr-2">
+          <View className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-[#eef2f6]">
+            {/* Visual Mini Map Canvas */}
+            <View style={{ height: 96, position: 'relative', overflow: 'hidden', backgroundColor: '#eef2f6' }}>
+              {/* Map Park & Water Blocks */}
+              <View
+                style={{
+                  position: 'absolute',
+                  left: 14,
+                  top: 10,
+                  width: 72,
+                  height: 36,
+                  borderRadius: 8,
+                  backgroundColor: '#d9ead3',
+                }}
+              />
+              <View
+                style={{
+                  position: 'absolute',
+                  right: 16,
+                  bottom: 10,
+                  width: 80,
+                  height: 34,
+                  borderRadius: 8,
+                  backgroundColor: '#cfe2f3',
+                }}
+              />
+              {/* Map Roads */}
+              <View
+                style={{
+                  position: 'absolute',
+                  left: -10,
+                  right: -10,
+                  top: 34,
+                  height: 8,
+                  backgroundColor: '#ffffff',
+                  transform: [{ rotate: '4deg' }],
+                }}
+              />
+              <View
+                style={{
+                  position: 'absolute',
+                  left: -10,
+                  right: -10,
+                  bottom: 22,
+                  height: 6,
+                  backgroundColor: '#ffffff',
+                  transform: [{ rotate: '-3deg' }],
+                }}
+              />
+              <View
+                style={{
+                  position: 'absolute',
+                  top: -10,
+                  bottom: -10,
+                  left: '34%',
+                  width: 8,
+                  backgroundColor: '#ffffff',
+                  transform: [{ rotate: '8deg' }],
+                }}
+              />
+              <View
+                style={{
+                  position: 'absolute',
+                  top: -10,
+                  bottom: -10,
+                  right: '28%',
+                  width: 6,
+                  backgroundColor: '#ffffff',
+                  transform: [{ rotate: '-6deg' }],
+                }}
+              />
+
+              {/* Centered Map Pin */}
+              <View className="flex-1 items-center justify-center">
                 <View
-                  style={{ backgroundColor: `${accent}18` }}
-                  className="h-8 w-8 rounded-xl items-center justify-center mr-2.5"
+                  style={{ backgroundColor: accent }}
+                  className="h-9 w-9 rounded-full border-2 border-white items-center justify-center shadow-md"
                 >
-                  <Ionicons name="map" size={16} color={accent} />
+                  <Ionicons name="location" size={18} color="#ffffff" />
                 </View>
+              </View>
+            </View>
+
+            <View className="flex-row items-center justify-between px-3 py-2.5 bg-white">
+              <View className="flex-row items-center flex-1 mr-2">
                 <View className="flex-1">
                   <Text
                     style={{ color: tpl.previewText }}
@@ -471,6 +552,104 @@ export function CardPreview({ card }: { card: PreviewInput }) {
             </View>
           </View>
         ) : null}
+
+        {/* Communities & Associations */}
+        {(() => {
+          if (sections.communities === false) return null;
+          const communities = sanitizePublicCommunities(card.communities);
+          if (communities.length === 0) return null;
+          const cTitle = card.communities_title?.trim() || 'Communities & Associations';
+          const isScroll = card.communities_layout === 'scroll';
+          return (
+            <View className="mt-4">
+              <View className="mb-2 flex-row items-center justify-between">
+                <Text
+                  style={{ color: tpl.previewText }}
+                  className="text-xs font-bold"
+                >
+                  {cTitle}
+                </Text>
+                <Text className="text-[10px] font-semibold text-slate-400">
+                  {communities.length}
+                </Text>
+              </View>
+              {isScroll ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8 }}
+                >
+                  {communities.map((c) => (
+                    <View
+                      key={c.id}
+                      style={{ width: 120 }}
+                      className="items-center rounded-2xl border border-slate-200 bg-white p-2.5"
+                    >
+                      <View className="h-10 w-10 items-center justify-center rounded-xl border border-slate-100 bg-slate-50 p-1">
+                        {c.logo_url ? (
+                          <Image
+                            source={{ uri: c.logo_url }}
+                            className="h-full w-full"
+                            resizeMode="contain"
+                          />
+                        ) : (
+                          <Text style={{ color: accent }} className="text-[10px] font-extrabold">
+                            {(c.short_code || c.name.slice(0, 3)).toUpperCase()}
+                          </Text>
+                        )}
+                      </View>
+                      <Text
+                        className="mt-1.5 text-center text-[10px] font-bold text-slate-900"
+                        numberOfLines={2}
+                      >
+                        {c.short_code || c.name}
+                      </Text>
+                      {c.chapter_name ? (
+                        <Text className="text-center text-[9px] text-slate-500" numberOfLines={1}>
+                          {c.chapter_name}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ))}
+                </ScrollView>
+              ) : (
+                <View className="flex-row flex-wrap justify-between gap-y-2">
+                  {communities.slice(0, 4).map((c) => (
+                    <View
+                      key={c.id}
+                      className="w-[48%] items-center rounded-2xl border border-slate-200 bg-white p-2.5"
+                    >
+                      <View className="h-10 w-10 items-center justify-center rounded-xl border border-slate-100 bg-slate-50 p-1">
+                        {c.logo_url ? (
+                          <Image
+                            source={{ uri: c.logo_url }}
+                            className="h-full w-full"
+                            resizeMode="contain"
+                          />
+                        ) : (
+                          <Text style={{ color: accent }} className="text-[10px] font-extrabold">
+                            {(c.short_code || c.name.slice(0, 3)).toUpperCase()}
+                          </Text>
+                        )}
+                      </View>
+                      <Text
+                        className="mt-1.5 text-center text-[10px] font-bold text-slate-900"
+                        numberOfLines={2}
+                      >
+                        {c.short_code || c.name}
+                      </Text>
+                      {c.chapter_name ? (
+                        <Text className="text-center text-[9px] text-slate-500" numberOfLines={1}>
+                          {c.chapter_name}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          );
+        })()}
 
         {/* Social Media Icons */}
         {sections.social && socialPills.length > 0 ? (

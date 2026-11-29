@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import React, { useEffect, useRef, useState } from 'react';
+import { CommunitiesSection } from './CommunitiesSection';
 
 export interface ModernWaveTheme {
   id: string;
@@ -137,7 +138,7 @@ export function ModernWaveCardView({
   const galleryUrls = resolveCardGalleryUrls(card);
   const showMapSection = card.visible_sections?.map !== false;
   const mapEmbedUrl = showMapSection
-    ? resolveGoogleMapsEmbedUrl(card.google_maps_url, card.address)
+    ? card.map_embed_url || resolveGoogleMapsEmbedUrl(card.google_maps_url, card.address)
     : null;
   const mapExternalUrl =
     showMapSection && (card.google_maps_url || card.address)
@@ -749,42 +750,72 @@ export function ModernWaveCardView({
                 </a>
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white/95 shadow-xs">
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xs">
                 {mapEmbedUrl ? (
-                  <iframe
-                    title={`${card.company || card.full_name} location map`}
-                    src={mapEmbedUrl}
-                    className="h-36 sm:h-40 w-full border-0"
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                  />
+                  <div className="relative">
+                    <iframe
+                      title={`${card.company || card.full_name} location map`}
+                      src={mapEmbedUrl}
+                      className="h-40 sm:h-44 w-full border-0"
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                    />
+                    <a
+                      href={mapExternalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold text-slate-900 shadow-md ring-1 ring-black/5 backdrop-blur-sm transition hover:bg-white"
+                    >
+                      <MapPin className="h-3 w-3" style={{ color: theme.accentColor }} />
+                      <span>Open in Maps</span>
+                      <ExternalLink className="h-3 w-3 text-slate-500" />
+                    </a>
+                  </div>
                 ) : (
                   <a
                     href={mapExternalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between p-3.5 bg-gradient-to-r from-slate-50 to-blue-50/50 hover:bg-slate-100/70 transition"
+                    className="group relative block h-36 w-full overflow-hidden bg-[#eef2f6]"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    {/* Stylized Mini-Map Visual Fallback */}
+                    <svg
+                      className="absolute inset-0 h-full w-full"
+                      viewBox="0 0 400 160"
+                      preserveAspectRatio="none"
+                    >
+                      <rect width="400" height="160" fill="#eef2f6" />
+                      <rect x="20" y="16" width="85" height="48" rx="6" fill="#d9ead3" />
+                      <rect x="275" y="90" width="105" height="54" rx="6" fill="#cfe2f3" />
+                      <path d="M0 42 L400 72" stroke="#ffffff" strokeWidth="8" />
+                      <path d="M0 112 L400 94" stroke="#ffffff" strokeWidth="6" />
+                      <path d="M125 0 L155 160" stroke="#ffffff" strokeWidth="8" />
+                      <path d="M255 0 L235 160" stroke="#ffffff" strokeWidth="6" />
+                      <path d="M0 42 L400 72" stroke="#cbd5e1" strokeWidth="1" opacity="0.5" />
+                      <path d="M125 0 L155 160" stroke="#cbd5e1" strokeWidth="1" opacity="0.5" />
+                    </svg>
+                    <div className="relative z-10 flex h-full flex-col items-center justify-center p-4">
                       <div
-                        style={{ backgroundColor: `${theme.accentColor}15`, color: theme.accentColor }}
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                        style={{ backgroundColor: theme.accentColor }}
+                        className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-white shadow-lg transition group-hover:scale-110"
                       >
                         <MapPin className="h-5 w-5" />
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900">View on Google Maps</p>
-                        <p className="text-[11px] text-slate-500 truncate">
-                          {card.address || card.google_maps_url}
-                        </p>
-                      </div>
+                      <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-bold text-slate-800 shadow-md ring-1 ring-black/5">
+                        <span className="max-w-[200px] truncate">
+                          {card.address || 'Open Location in Google Maps'}
+                        </span>
+                        <ExternalLink className="h-3 w-3 text-slate-500" />
+                      </span>
                     </div>
-                    <ExternalLink className="h-4 w-4 shrink-0 text-slate-400" />
                   </a>
                 )}
               </div>
             </div>
           ) : null}
+
+          {/* 3.7 Communities & Associations */}
+          <CommunitiesSection card={card} accentColor={theme.accentColor} />
 
           {/* 4. Connect With Us Social Media Dock */}
           {socialItems.length > 0 ? (

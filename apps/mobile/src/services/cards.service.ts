@@ -4,6 +4,7 @@ import {
   cardInputSchema,
   normalizeTemplateId,
   resolveCardGalleryUrls,
+  sanitizePublicCommunities,
   slugifyName,
   type BusinessCard,
   type CardFormValues,
@@ -223,7 +224,21 @@ export async function getCardById(cardId: string): Promise<BusinessCard> {
   if (error) {
     throw new Error(error.message);
   }
-  return data as BusinessCard;
+
+  let communities: BusinessCard['communities'] = [];
+  try {
+    const { data: commRows } = await supabase
+      .from('card_communities')
+      .select('*')
+      .eq('card_id', cardId)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+    communities = sanitizePublicCommunities(commRows);
+  } catch {
+    communities = [];
+  }
+
+  return { ...(data as BusinessCard), communities };
 }
 
 export async function createCard(params: {
@@ -533,7 +548,7 @@ async function readLocalImageBytes(params: {
 export async function uploadCardImage(params: {
   userId: string;
   localUri: string;
-  kind: 'avatar' | 'cover' | 'logo' | 'gallery';
+  kind: 'avatar' | 'cover' | 'logo' | 'gallery' | 'community';
   mimeType?: string;
   base64?: string | null;
 }): Promise<string> {

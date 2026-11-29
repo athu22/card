@@ -7,6 +7,7 @@ export const DEFAULT_VISIBLE_SECTIONS: VisibleSections = {
   social: true,
   map: true,
   inquiry: true,
+  communities: true,
 };
 
 export const TEMPLATES: TemplateDefinition[] = [
