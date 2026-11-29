@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "SmartCard Pro",
+    "slug": "smartcard-pro",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "smartcardpro",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.smartcardpro.app"
+    },
+    "android": {
+      "package": "com.smartcardpro.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F172A"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow SmartCard Pro to access your photos to upload card avatars, cover banners, and company logos."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "REPLACE_WITH_EAS_PROJECT_ID"
+      }
+    }
+  }
+}

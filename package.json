@@ -1,0 +1,23 @@
+{
+  "name": "smartcard-pro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SmartCard Pro - Digital Business Card Creation and Website Hosting Platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=@smartcard/web run dev",
+    "dev:mobile": "npm --workspace=@smartcard/mobile run start",
+    "build:shared": "npm --workspace=@smartcard/shared run build",
+    "build:web": "npm --workspace=@smartcard/web run build",
+    "typecheck:shared": "npm --workspace=@smartcard/shared run typecheck",
+    "typecheck:web": "npm --workspace=@smartcard/web run typecheck",
+    "typecheck:mobile": "npm --workspace=@smartcard/mobile run typecheck",
+    "typecheck": "npm run typecheck:shared && npm run typecheck:web && npm run typecheck:mobile"
+  },
+  "devDependencies": {
+    "expo-router": "~58.0.33"
+  }
+}

@@ -1,0 +1,633 @@
+import {
+  TEMPLATES,
+  buildPublicCardUrl,
+  slugifyName,
+  type ButtonStyleOption,
+  type CardFormValues,
+  type FontFamilyOption,
+  type TemplateId,
+} from '@smartcard/shared';
+import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { ENV } from '../lib/env';
+import { uploadCardImage } from '../services/cards.service';
+import { CardPreview } from './CardPreview';
+import { Button } from './ui/Button';
+import { Input } from './ui/Input';
+import { SectionCard } from './ui/SectionCard';
+
+const ACCENT_PRESETS = [
+  '#2563EB', // Brand Blue
+  '#7C3AED', // Brand Purple
+  '#4F46E5', // Indigo
+  '#0F172A', // Executive Slate
+  '#D4AF37', // Luxury Gold
+  '#EA580C', // Studio Orange
+  '#059669', // Emerald
+  '#0891B2', // Cyan
+];
+
+const FONT_OPTIONS: Array<{ id: FontFamilyOption; label: string }> = [
+  { id: 'sans', label: 'Sans' },
+  { id: 'serif', label: 'Serif' },
+  { id: 'mono', label: 'Mono' },
+  { id: 'display', label: 'Display' },
+];
+
+const BUTTON_OPTIONS: Array<{ id: ButtonStyleOption; label: string }> = [
+  { id: 'rounded', label: 'Rounded' },
+  { id: 'pill', label: 'Pill' },
+  { id: 'sharp', label: 'Sharp' },
+  { id: 'outline', label: 'Outline' },
+];
+
+interface CardFormProps {
+  userId: string;
+  initialValues: CardFormValues;
+  mode: 'create' | 'edit';
+  submitting: boolean;
+  onSubmit: (values: CardFormValues, publishImmediately: boolean) => Promise<void>;
+}
+
+export function CardForm({
+  userId,
+  initialValues,
+  mode,
+  submitting,
+  onSubmit,
+}: CardFormProps) {
+  const [values, setValues] = useState<CardFormValues>(initialValues);
+  const [serviceDraft, setServiceDraft] = useState('');
+  const [uploadingKind, setUploadingKind] = useState<'avatar' | 'logo' | 'cover' | null>(
+    null
+  );
+  const [showPreview, setShowPreview] = useState(true);
+
+  const updateField = <K extends keyof CardFormValues>(key: K, val: CardFormValues[K]) => {
+    setValues((prev) => ({ ...prev, [key]: val }));
+  };
+
+  const updateSocial = (
+    key: keyof CardFormValues['social_links'],
+    val: string
+  ) => {
+    setValues((prev) => ({
+      ...prev,
+      social_links: {
+        ...prev.social_links,
+        [key]: val,
+      },
+    }));
+  };
+
+  const handlePickImage = async (kind: 'avatar' | 'logo' | 'cover') => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(
+        'Permission Needed',
+        'Please allow photo library access to upload photos and logos.'
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: kind === 'cover' ? [16, 9] : [1, 1],
+      quality: 0.85,
+      base64: true,
+    });
+
+    if (result.canceled || !result.assets[0]) return;
+
+    const asset = result.assets[0];
+    const fieldKey =
+      kind === 'avatar' ? 'avatar_url' : kind === 'logo' ? 'logo_url' : 'cover_url';
+    const previousUri = values[fieldKey];
+    // Show local image immediately in Live Preview while uploading
+    updateField(fieldKey, asset.uri);
+    setUploadingKind(kind);
+    try {
+      const publicUrl = await uploadCardImage({
+        userId,
+        localUri: asset.uri,
+        kind,
+        mimeType: asset.mimeType || 'image/jpeg',
+        base64: asset.base64,
+      });
+      updateField(fieldKey, publicUrl);
+    } catch (err) {
+      updateField(fieldKey, previousUri);
+      Alert.alert(
+        'Upload Failed',
+        err instanceof Error ? err.message : 'Unable to upload image'
+      );
+    } finally {
+      setUploadingKind(null);
+    }
+  };
+
+  const handleAddService = () => {
+    const trimmed = serviceDraft.trim();
+    if (!trimmed) return;
+    if (values.services.length >= 12) {
+      Alert.alert('Limit Reached', 'You can add up to 12 services.');
+      return;
+    }
+    if (!values.services.includes(trimmed)) {
+      updateField('services', [...values.services, trimmed]);
+    }
+    setServiceDraft('');
+  };
+
+  const handleRemoveService = (index: number) => {
+    updateField(
+      'services',
+      values.services.filter((_, i) => i !== index)
+    );
+  };
+
+  const previewSlug = slugifyName(values.preferred_slug || values.full_name || 'your-name');
+  const previewUrl = buildPublicCardUrl(ENV.publicWebUrl, previewSlug);
+
+  return (
+    <ScrollView className="flex-1 bg-white" contentContainerClassName="p-4 pb-14">
+      {/* Live Preview Header Toggle */}
+      <Pressable
+        onPress={() => setShowPreview((p) => !p)}
+        className="mb-4 flex-row items-center justify-between rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-3"
+      >
+        <View className="flex-row items-center">
+          <View className="mr-2.5 h-8 w-8 items-center justify-center rounded-xl bg-violet-600">
+            <Ionicons name="eye-outline" size={16} color="#ffffff" />
+          </View>
+          <View>
+            <Text className="text-sm font-bold text-slate-900">Live Card Preview</Text>
+            <Text className="text-[11px] text-slate-600">
+              {showPreview ? 'Updates automatically as you type' : 'Tap to expand live card'}
+            </Text>
+          </View>
+        </View>
+        <Ionicons
+          name={showPreview ? 'chevron-up' : 'chevron-down'}
+          size={18}
+          color="#7c3aed"
+        />
+      </Pressable>
+
+      {showPreview ? (
+        <View className="mb-5">
+          <CardPreview card={values} />
+        </View>
+      ) : null}
+
+      {/* Section 1: Personal Information */}
+      <SectionCard
+        title="Personal Information"
+        subtitle="Your name, designation, and profile photo"
+        icon="person-outline"
+        accent="blue"
+        className="mb-4"
+      >
+        <Pressable
+          onPress={() => handlePickImage('avatar')}
+          className="mb-3 flex-row items-center rounded-2xl border border-dashed border-blue-300 bg-blue-50/40 p-3.5"
+        >
+          {uploadingKind === 'avatar' ? (
+            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white">
+              <ActivityIndicator size="small" color="#2563eb" />
+            </View>
+          ) : values.avatar_url ? (
+            <Image
+              source={{ uri: values.avatar_url }}
+              className="h-14 w-14 rounded-2xl bg-slate-100"
+            />
+          ) : (
+            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-blue-100">
+              <Ionicons name="camera-outline" size={24} color="#2563eb" />
+            </View>
+          )}
+          <View className="ml-3.5 flex-1">
+            <Text className="text-sm font-bold text-slate-900">Profile Photo</Text>
+            <Text className="text-xs text-slate-500">
+              {values.avatar_url ? 'Tap to change photo' : 'Upload square headshot'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+        </Pressable>
+
+        <Pressable
+          onPress={() => handlePickImage('cover')}
+          className="mb-4 flex-row items-center rounded-2xl border border-dashed border-violet-300 bg-violet-50/40 p-3.5"
+        >
+          {uploadingKind === 'cover' ? (
+            <View className="h-14 w-20 items-center justify-center rounded-2xl bg-white">
+              <ActivityIndicator size="small" color="#7c3aed" />
+            </View>
+          ) : values.cover_url ? (
+            <Image
+              source={{ uri: values.cover_url }}
+              className="h-14 w-20 rounded-2xl bg-slate-100"
+              resizeMode="cover"
+            />
+          ) : (
+            <View className="h-14 w-20 items-center justify-center rounded-2xl bg-violet-100">
+              <Ionicons name="image-outline" size={24} color="#7c3aed" />
+            </View>
+          )}
+          <View className="ml-3.5 flex-1">
+            <Text className="text-sm font-bold text-slate-900">Cover Image</Text>
+            <Text className="text-xs text-slate-500">
+              {values.cover_url ? 'Tap to change cover banner' : 'Upload 16:9 website header'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+        </Pressable>
+
+        <Input
+          label="Full Name"
+          required
+          placeholder="e.g. Rahul Patil"
+          value={values.full_name}
+          onChangeText={(t) => updateField('full_name', t)}
+        />
+        <Input
+          label="Designation"
+          required
+          placeholder="e.g. Founder & Product Architect"
+          value={values.job_title}
+          onChangeText={(t) => updateField('job_title', t)}
+        />
+      </SectionCard>
+
+      {/* Section 2: Business Information */}
+      <SectionCard
+        title="Business Information"
+        subtitle="Company brand, logo, category, and services"
+        icon="briefcase-outline"
+        accent="purple"
+        className="mb-4"
+      >
+        <Pressable
+          onPress={() => handlePickImage('logo')}
+          className="mb-4 flex-row items-center rounded-2xl border border-dashed border-violet-300 bg-violet-50/40 p-3.5"
+        >
+          {uploadingKind === 'logo' ? (
+            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white">
+              <ActivityIndicator size="small" color="#7c3aed" />
+            </View>
+          ) : values.logo_url ? (
+            <Image
+              source={{ uri: values.logo_url }}
+              className="h-14 w-14 rounded-2xl bg-white"
+              resizeMode="contain"
+            />
+          ) : (
+            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-violet-100">
+              <Ionicons name="business-outline" size={24} color="#7c3aed" />
+            </View>
+          )}
+          <View className="ml-3.5 flex-1">
+            <Text className="text-sm font-bold text-slate-900">Company Logo</Text>
+            <Text className="text-xs text-slate-500">
+              {values.logo_url ? 'Tap to change logo' : 'Upload PNG/JPG company logo'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+        </Pressable>
+
+        <Input
+          label="Company Name"
+          placeholder="e.g. SmartCard Technologies"
+          value={values.company}
+          onChangeText={(t) => updateField('company', t)}
+        />
+        <Input
+          label="Business Category"
+          placeholder="e.g. Software & Consulting, Real Estate, Healthcare"
+          value={values.business_category}
+          onChangeText={(t) => updateField('business_category', t)}
+        />
+        <Input
+          label="About Business"
+          multiline
+          placeholder="Describe what your business offers..."
+          value={values.bio}
+          onChangeText={(t) => updateField('bio', t)}
+        />
+
+        <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600">
+          Services
+        </Text>
+        <View className="flex-row gap-2">
+          <TextInput
+            placeholder="e.g. Mobile App Development"
+            placeholderTextColor="#94a3b8"
+            value={serviceDraft}
+            onChangeText={setServiceDraft}
+            onSubmitEditing={handleAddService}
+            className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900"
+          />
+          <Pressable
+            onPress={handleAddService}
+            className="items-center justify-center rounded-xl bg-violet-600 px-4"
+          >
+            <Text className="text-xs font-bold text-white">Add</Text>
+          </Pressable>
+        </View>
+        {values.services.length > 0 ? (
+          <View className="mt-3 flex-row flex-wrap gap-2">
+            {values.services.map((item, idx) => (
+              <Pressable
+                key={`${item}-${idx}`}
+                onPress={() => handleRemoveService(idx)}
+                className="flex-row items-center rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5"
+              >
+                <Text className="text-xs font-semibold text-violet-800">{item}</Text>
+                <Ionicons
+                  name="close-circle"
+                  size={14}
+                  color="#7c3aed"
+                  style={{ marginLeft: 6 }}
+                />
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </SectionCard>
+
+      {/* Section 3: Contact Information */}
+      <SectionCard
+        title="Contact Information"
+        subtitle="Direct call, WhatsApp, website, and Google Maps"
+        icon="call-outline"
+        accent="blue"
+        className="mb-4"
+      >
+        <Input
+          label="Mobile Number"
+          keyboardType="phone-pad"
+          placeholder="+91 98765 43210"
+          value={values.phone}
+          onChangeText={(t) => updateField('phone', t)}
+        />
+        <Input
+          label="WhatsApp Number"
+          keyboardType="phone-pad"
+          placeholder="+91 98765 43210"
+          value={values.whatsapp}
+          onChangeText={(t) => updateField('whatsapp', t)}
+        />
+        <Input
+          label="Email"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          placeholder="rahul@company.com"
+          value={values.email}
+          onChangeText={(t) => updateField('email', t)}
+        />
+        <Input
+          label="Website"
+          autoCapitalize="none"
+          keyboardType="url"
+          placeholder="https://company.com"
+          value={values.website}
+          onChangeText={(t) => updateField('website', t)}
+        />
+        <Input
+          label="Address"
+          placeholder="Baner Road, Pune, Maharashtra"
+          value={values.address}
+          onChangeText={(t) => updateField('address', t)}
+        />
+        <Input
+          label="Google Maps Link"
+          autoCapitalize="none"
+          keyboardType="url"
+          placeholder="https://maps.google.com/?q=..."
+          value={values.google_maps_url}
+          onChangeText={(t) => updateField('google_maps_url', t)}
+        />
+      </SectionCard>
+
+      {/* Section 4: Social Media */}
+      <SectionCard
+        title="Social Media"
+        subtitle="Connect your social channels"
+        icon="share-social-outline"
+        accent="purple"
+        className="mb-4"
+      >
+        <Input
+          label="Instagram"
+          autoCapitalize="none"
+          placeholder="https://instagram.com/yourhandle"
+          value={values.social_links.instagram || ''}
+          onChangeText={(t) => updateSocial('instagram', t)}
+        />
+        <Input
+          label="Facebook"
+          autoCapitalize="none"
+          placeholder="https://facebook.com/yourpage"
+          value={values.social_links.facebook || ''}
+          onChangeText={(t) => updateSocial('facebook', t)}
+        />
+        <Input
+          label="LinkedIn"
+          autoCapitalize="none"
+          placeholder="https://linkedin.com/in/yourprofile"
+          value={values.social_links.linkedin || ''}
+          onChangeText={(t) => updateSocial('linkedin', t)}
+        />
+        <Input
+          label="YouTube"
+          autoCapitalize="none"
+          placeholder="https://youtube.com/@yourchannel"
+          value={values.social_links.youtube || ''}
+          onChangeText={(t) => updateSocial('youtube', t)}
+        />
+      </SectionCard>
+
+      {/* Section 5: Website Template, Theme & Public URL */}
+      <SectionCard
+        title="Website Design & Public URL"
+        subtitle="Choose a template, accent color, and link slug"
+        icon="color-palette-outline"
+        accent="blue"
+        className="mb-6"
+      >
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-4">
+          <View className="flex-row gap-2.5">
+            {TEMPLATES.map((tpl) => {
+              const selected = values.template_id === tpl.id;
+              return (
+                <Pressable
+                  key={tpl.id}
+                  onPress={() =>
+                    setValues((prev) => ({
+                      ...prev,
+                      template_id: tpl.id as TemplateId,
+                      accent_color: tpl.previewAccent,
+                      font_family: tpl.defaultFont,
+                      button_style: tpl.defaultButtonStyle,
+                    }))
+                  }
+                  className={`w-36 rounded-2xl border-2 p-2.5 ${
+                    selected ? 'border-blue-600 bg-blue-50/40' : 'border-slate-200 bg-white'
+                  }`}
+                >
+                  <View
+                    style={{ backgroundColor: tpl.previewBg }}
+                    className="mb-2 h-14 justify-between rounded-xl border border-slate-200 p-2"
+                  >
+                    <View
+                      style={{ backgroundColor: tpl.previewAccent }}
+                      className="h-2.5 w-10 rounded-full"
+                    />
+                    <View
+                      style={{ backgroundColor: tpl.previewText, opacity: 0.4 }}
+                      className="h-2 w-20 rounded-full"
+                    />
+                  </View>
+                  <Text className="text-xs font-bold text-slate-900" numberOfLines={1}>
+                    {tpl.name}
+                  </Text>
+                  <Text
+                    className={`text-[10px] font-semibold ${
+                      tpl.tier === 'premium' ? 'text-violet-600' : 'text-blue-600'
+                    }`}
+                  >
+                    {tpl.category} • {tpl.tier.toUpperCase()}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </ScrollView>
+
+        <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
+          Accent Color
+        </Text>
+        <View className="mb-4 flex-row flex-wrap gap-2.5">
+          {ACCENT_PRESETS.map((hex) => {
+            const active = values.accent_color.toUpperCase() === hex.toUpperCase();
+            return (
+              <Pressable
+                key={hex}
+                onPress={() => updateField('accent_color', hex)}
+                style={{ backgroundColor: hex }}
+                className={`h-9 w-9 items-center justify-center rounded-full ${
+                  active ? 'border-2 border-slate-900' : ''
+                }`}
+              >
+                {active ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
+          Font
+        </Text>
+        <View className="mb-4 flex-row flex-wrap gap-2">
+          {FONT_OPTIONS.map((f) => {
+            const active = values.font_family === f.id;
+            return (
+              <Pressable
+                key={f.id}
+                onPress={() => updateField('font_family', f.id)}
+                className={`rounded-xl px-3.5 py-2 ${
+                  active ? 'bg-blue-600' : 'border border-slate-200 bg-slate-50'
+                }`}
+              >
+                <Text
+                  className={`text-xs font-bold ${
+                    active ? 'text-white' : 'text-slate-700'
+                  }`}
+                >
+                  {f.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
+          Button Style
+        </Text>
+        <View className="mb-4 flex-row flex-wrap gap-2">
+          {BUTTON_OPTIONS.map((b) => {
+            const active = values.button_style === b.id;
+            return (
+              <Pressable
+                key={b.id}
+                onPress={() => updateField('button_style', b.id)}
+                className={`rounded-xl px-3.5 py-2 ${
+                  active ? 'bg-violet-600' : 'border border-slate-200 bg-slate-50'
+                }`}
+              >
+                <Text
+                  className={`text-xs font-bold ${
+                    active ? 'text-white' : 'text-slate-700'
+                  }`}
+                >
+                  {b.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Input
+          label="Custom URL Slug (Optional)"
+          autoCapitalize="none"
+          placeholder="rahul-patil"
+          value={values.preferred_slug || ''}
+          onChangeText={(t) => updateField('preferred_slug', t.toLowerCase())}
+          helperText={`Hosted URL: ${previewUrl}`}
+        />
+      </SectionCard>
+
+      {/* Submit Actions */}
+      {mode === 'create' ? (
+        <View className="gap-3">
+          <Button
+            title="Publish Card & Generate Website"
+            variant="primary"
+            loading={submitting}
+            disabled={Boolean(uploadingKind)}
+            icon={<Ionicons name="rocket-outline" size={18} color="#ffffff" />}
+            onPress={() => onSubmit(values, true)}
+          />
+          <Button
+            title="Save as Draft"
+            variant="outline"
+            loading={submitting}
+            disabled={Boolean(uploadingKind)}
+            onPress={() => onSubmit(values, false)}
+          />
+        </View>
+      ) : (
+        <Button
+          title="Save Changes & Update Live Website"
+          variant="primary"
+          loading={submitting}
+          disabled={Boolean(uploadingKind)}
+          icon={<Ionicons name="checkmark-circle-outline" size={18} color="#ffffff" />}
+          onPress={() => onSubmit(values, false)}
+        />
+      )}
+    </ScrollView>
+  );
+}

@@ -1,0 +1,357 @@
+import { DEFAULT_VISIBLE_SECTIONS, getTemplateById } from './templates';
+import type { BusinessCard, CardFormValues } from './types';
+
+export function slugifyName(input: string): string {
+  const base = input
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+
+  return base.slice(0, 60) || 'card';
+}
+
+export function normalizeUrl(url: string | null | undefined): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+}
+
+export function formatPhoneForWhatsApp(phone: string | null | undefined): string {
+  if (!phone) return '';
+  return phone.replace(/[^\d]/g, '');
+}
+
+export function buildPublicCardUrl(baseDomain: string, slug: string): string {
+  const cleanBase = baseDomain.replace(/\/+$/, '');
+  return `${cleanBase}/card/${slug}`;
+}
+
+export function buildWhatsAppShareUrl(params: {
+  cardName: string;
+  jobTitle?: string | null;
+  company?: string | null;
+  publicUrl: string;
+  customMessage?: string;
+}): string {
+  const rolePart = params.jobTitle
+    ? params.company
+      ? `${params.jobTitle} at ${params.company}`
+      : params.jobTitle
+    : '';
+  const defaultMsg = rolePart
+    ? `Hello, here is my digital business card (${params.cardName} — ${rolePart}):\n${params.publicUrl}`
+    : `Hello, here is my digital business card:\n${params.publicUrl}`;
+  const text = params.customMessage || defaultMsg;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export function buildDirectWhatsAppChatUrl(
+  whatsappNumber: string,
+  recipientName?: string | null
+): string {
+  const digits = formatPhoneForWhatsApp(whatsappNumber);
+  const greeting = recipientName
+    ? `Hi ${recipientName}, I found your digital business card on SmartCard Pro and would like to connect.`
+    : `Hi, I found your digital business card and would like to connect.`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(greeting)}`;
+}
+
+export function buildVCardContent(card: BusinessCard, publicUrl: string): string {
+  const escapeVCard = (val: string | null | undefined) =>
+    (val || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
+
+  const nameParts = card.full_name.trim().split(/\s+/);
+  const firstName = nameParts[0] || '';
+  const lastName = nameParts.slice(1).join(' ') || '';
+
+  const lines = [
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    `N:${escapeVCard(lastName)};${escapeVCard(firstName)};;;`,
+    `FN:${escapeVCard(card.full_name)}`,
+  ];
+
+  if (card.company) lines.push(`ORG:${escapeVCard(card.company)}`);
+  if (card.job_title) lines.push(`TITLE:${escapeVCard(card.job_title)}`);
+  if (card.phone) lines.push(`TEL;TYPE=CELL,VOICE:${card.phone.trim()}`);
+  if (card.whatsapp && card.whatsapp !== card.phone) {
+    lines.push(`TEL;TYPE=MSG:${card.whatsapp.trim()}`);
+  }
+  if (card.email) lines.push(`EMAIL;TYPE=INTERNET,WORK:${card.email.trim()}`);
+  if (card.website) lines.push(`URL:${normalizeUrl(card.website)}`);
+  lines.push(`URL;TYPE=DigitalCard:${publicUrl}`);
+  if (card.address) lines.push(`ADR;TYPE=WORK:;;${escapeVCard(card.address)};;;;`);
+  if (card.bio) lines.push(`NOTE:${escapeVCard(card.bio)}`);
+  lines.push('END:VCARD');
+
+  return lines.join('\r\n');
+}
+
+function sanitizePdfText(input: string): string {
+  return input
+    .normalize('NFKD')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function wrapPdfLines(text: string, maxChars = 76): string[] {
+  const words = sanitizePdfText(text).split(' ').filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let current = '';
+  for (const word of words) {
+    if (!current) {
+      current = word;
+    } else if (current.length + 1 + word.length <= maxChars) {
+      current += ` ${word}`;
+    } else {
+      lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+/**
+ * Generates a valid, self-contained single-page PDF 1.4 document summarizing
+ * a customer's digital business card (no external native or npm dependencies).
+ */
+export function buildCardPdfContent(card: BusinessCard, publicUrl: string): string {
+  const ops: string[] = [];
+  let y = 748;
+
+  const drawText = (
+    text: string,
+    x: number,
+    yPos: number,
+    size: number,
+    bold = false,
+    rgb: [number, number, number] = [0.06, 0.09, 0.16]
+  ) => {
+    const safe = sanitizePdfText(text);
+    if (!safe) return;
+    ops.push(
+      `BT /${bold ? 'F2' : 'F1'} ${size} Tf ${rgb[0]} ${rgb[1]} ${rgb[2]} rg 1 0 0 1 ${x} ${yPos} Tm (${safe}) Tj ET`
+    );
+  };
+
+  // Top accent bar
+  ops.push('0.145 0.388 0.922 rg 48 764 516 6 re f');
+
+  drawText(card.full_name, 48, y, 22, true, [0.06, 0.09, 0.16]);
+  y -= 22;
+
+  const roleLine = card.company
+    ? `${card.job_title} | ${card.company}`
+    : card.job_title;
+  drawText(roleLine, 48, y, 12, true, [0.145, 0.388, 0.922]);
+  y -= 18;
+
+  if (card.business_category) {
+    drawText(`Category: ${card.business_category}`, 48, y, 10, false, [0.39, 0.45, 0.55]);
+    y -= 16;
+  }
+
+  // Divider
+  ops.push('0.88 0.91 0.94 rg 48 ' + y + ' 516 1 re f');
+  y -= 20;
+
+  if (card.tagline) {
+    for (const line of wrapPdfLines(`"${card.tagline}"`, 78).slice(0, 2)) {
+      drawText(line, 48, y, 10, false, [0.28, 0.33, 0.41]);
+      y -= 14;
+    }
+    y -= 4;
+  }
+
+  if (card.bio) {
+    drawText('ABOUT', 48, y, 9, true, [0.39, 0.45, 0.55]);
+    y -= 14;
+    for (const line of wrapPdfLines(card.bio, 82).slice(0, 6)) {
+      drawText(line, 48, y, 10, false, [0.15, 0.2, 0.28]);
+      y -= 14;
+    }
+    y -= 8;
+  }
+
+  drawText('CONTACT INFORMATION', 48, y, 9, true, [0.39, 0.45, 0.55]);
+  y -= 15;
+
+  const contactRows: Array<[string, string | null | undefined]> = [
+    ['Phone', card.phone],
+    ['WhatsApp', card.whatsapp],
+    ['Email', card.email],
+    ['Website', card.website],
+    ['Address', card.address],
+    ['Public Card', publicUrl],
+  ];
+
+  for (const [label, value] of contactRows) {
+    if (!value) continue;
+    for (const line of wrapPdfLines(`${label}: ${value}`, 80).slice(0, 2)) {
+      drawText(line, 48, y, 10, false, [0.06, 0.09, 0.16]);
+      y -= 14;
+    }
+  }
+
+  if (card.services && card.services.length > 0 && y > 130) {
+    y -= 8;
+    drawText('SERVICES', 48, y, 9, true, [0.39, 0.45, 0.55]);
+    y -= 14;
+    for (const line of wrapPdfLines(card.services.join('  |  '), 82).slice(0, 4)) {
+      drawText(line, 48, y, 10, false, [0.15, 0.2, 0.28]);
+      y -= 14;
+    }
+  }
+
+  const socialEntries = Object.entries(card.social_links || {}).filter(
+    ([k, v]) => k !== 'customLabel' && typeof v === 'string' && v.trim().length > 0
+  );
+  if (socialEntries.length > 0 && y > 100) {
+    y -= 8;
+    drawText('SOCIAL & LINKS', 48, y, 9, true, [0.39, 0.45, 0.55]);
+    y -= 14;
+    for (const [k, v] of socialEntries.slice(0, 5)) {
+      if (y < 70) break;
+      drawText(`${k}: ${v}`, 48, y, 9, false, [0.2, 0.25, 0.33]);
+      y -= 13;
+    }
+  }
+
+  drawText(`Generated by SmartCard Pro - ${publicUrl}`, 48, 42, 8, false, [0.45, 0.5, 0.58]);
+
+  const stream = ops.join('\n');
+  const objects = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n',
+    `4 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`,
+    '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+    '6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n',
+  ];
+
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [0];
+  for (const obj of objects) {
+    offsets.push(pdf.length);
+    pdf += obj;
+  }
+
+  const xrefOffset = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += '0000000000 65535 f \n';
+  for (let i = 1; i < offsets.length; i += 1) {
+    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+
+  return pdf;
+}
+
+export function createEmptyCardFormValues(
+  templateId: string | null | undefined = 'classic-professional'
+): CardFormValues {
+  const tpl = getTemplateById(templateId);
+  return {
+    template_id: tpl.id,
+    full_name: '',
+    job_title: '',
+    company: '',
+    business_category: '',
+    tagline: '',
+    bio: '',
+    email: '',
+    phone: '',
+    whatsapp: '',
+    website: '',
+    address: '',
+    google_maps_url: '',
+    avatar_url: '',
+    cover_url: '',
+    logo_url: '',
+    accent_color: tpl.previewAccent,
+    font_family: tpl.defaultFont,
+    button_style: tpl.defaultButtonStyle,
+    visible_sections: { ...DEFAULT_VISIBLE_SECTIONS },
+    social_links: {
+      linkedin: '',
+      instagram: '',
+      twitter: '',
+      github: '',
+      youtube: '',
+      facebook: '',
+      calendly: '',
+      customLabel: '',
+      customUrl: '',
+    },
+    services: [],
+    preferred_slug: '',
+  };
+}
+
+export function createSampleBusinessCard(
+  templateId: string | null | undefined = 'classic-professional'
+): BusinessCard {
+  const tpl = getTemplateById(templateId);
+  const now = '2026-01-01T00:00:00.000Z';
+
+  return {
+    id: 'sample-preview-card',
+    user_id: 'sample-preview-user',
+    slug: 'rahul-patil',
+    status: 'published',
+    template_id: tpl.id,
+    full_name: 'Rahul Patil',
+    job_title: 'Founder & Principal Advisor',
+    company: 'SmartCard Technologies',
+    business_category: tpl.category,
+    tagline: 'Connecting clients faster with instant hosted business cards',
+    bio: 'Trusted partner delivering modern client experiences with instant QR sharing, direct WhatsApp connect, and real-time digital website hosting.',
+    email: 'rahul@smartcardpro.app',
+    phone: '+91 98765 43210',
+    whatsapp: '+91 98765 43210',
+    website: 'https://smartcardpro.app',
+    address: 'Baner Road, Pune, Maharashtra',
+    google_maps_url: 'https://maps.google.com/?q=Baner+Road+Pune',
+    avatar_url: null,
+    cover_url: null,
+    logo_url: null,
+    accent_color: tpl.previewAccent,
+    font_family: tpl.defaultFont,
+    button_style: tpl.defaultButtonStyle,
+    visible_sections: { ...DEFAULT_VISIBLE_SECTIONS },
+    social_links: {
+      instagram: 'https://instagram.com/smartcardpro',
+      facebook: 'https://facebook.com/smartcardpro',
+      linkedin: 'https://linkedin.com/in/rahul-patil',
+      youtube: 'https://youtube.com/@smartcardpro',
+      twitter: 'https://x.com/smartcardpro',
+      calendly: 'https://calendly.com/smartcardpro',
+    },
+    services: ['Strategy & Advisory', 'Digital Transformation', '24/7 Client Support'],
+    views_count: 1420,
+    whatsapp_clicks_count: 318,
+    is_featured: true,
+    published_at: now,
+    deactivated_at: null,
+    created_at: now,
+    updated_at: now,
+  };
+}
