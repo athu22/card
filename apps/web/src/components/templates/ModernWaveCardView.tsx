@@ -1,0 +1,724 @@
+'use client';
+
+import {
+  buildCardPdfContent,
+  buildDirectWhatsAppChatUrl,
+  buildVCardContent,
+  buildWhatsAppShareUrl,
+  normalizeUrl,
+  type BusinessCard,
+} from '@smartcard/shared';
+import {
+  BarChart3,
+  BrainCircuit,
+  Building2,
+  Check,
+  ChevronRight,
+  Code2,
+  Download,
+  ExternalLink,
+  Globe,
+  Info,
+  Layers,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  QrCode,
+  Share2,
+  Smartphone,
+  UserPlus,
+  X,
+} from 'lucide-react';
+import { QRCodeCanvas } from 'qrcode.react';
+import React, { useState } from 'react';
+
+export interface ModernWaveTheme {
+  id: string;
+  accentColor: string;
+  gradientFrom: string;
+  gradientTo: string;
+  pillBg: string;
+  callBtnBg: string;
+  verifiedColor: string;
+  bannerGradient: string;
+  bgAtmosphere: string;
+}
+
+export const WAVE_THEMES: Record<string, ModernWaveTheme> = {
+  blue: {
+    id: 'blue',
+    accentColor: '#2563EB',
+    gradientFrom: '#1E40AF',
+    gradientTo: '#3B82F6',
+    pillBg: 'bg-blue-600',
+    callBtnBg: 'from-blue-500 to-blue-700 shadow-blue-500/25',
+    verifiedColor: '#2563EB',
+    bannerGradient: 'from-blue-100/70 via-indigo-100/70 to-purple-100/70',
+    bgAtmosphere: 'from-blue-50/70 via-indigo-50/40 to-slate-50',
+  },
+  violet: {
+    id: 'violet',
+    accentColor: '#7C3AED',
+    gradientFrom: '#6D28D9',
+    gradientTo: '#8B5CF6',
+    pillBg: 'bg-violet-600',
+    callBtnBg: 'from-violet-500 to-violet-700 shadow-violet-500/25',
+    verifiedColor: '#7C3AED',
+    bannerGradient: 'from-purple-100/70 via-violet-100/70 to-pink-100/70',
+    bgAtmosphere: 'from-violet-50/70 via-purple-50/40 to-slate-50',
+  },
+  teal: {
+    id: 'teal',
+    accentColor: '#0D9488',
+    gradientFrom: '#0F766E',
+    gradientTo: '#14B8A6',
+    pillBg: 'bg-teal-600',
+    callBtnBg: 'from-teal-500 to-teal-700 shadow-teal-500/25',
+    verifiedColor: '#0D9488',
+    bannerGradient: 'from-teal-100/70 via-cyan-100/70 to-blue-100/70',
+    bgAtmosphere: 'from-teal-50/70 via-cyan-50/40 to-slate-50',
+  },
+  gold: {
+    id: 'gold',
+    accentColor: '#B45309',
+    gradientFrom: '#92400E',
+    gradientTo: '#D97706',
+    pillBg: 'bg-amber-600',
+    callBtnBg: 'from-amber-500 to-amber-700 shadow-amber-500/25',
+    verifiedColor: '#D97706',
+    bannerGradient: 'from-amber-100/70 via-yellow-100/70 to-orange-100/70',
+    bgAtmosphere: 'from-amber-50/70 via-yellow-50/40 to-stone-50',
+  },
+};
+
+const DEFAULT_SERVICES = [
+  { name: 'Web Development', icon: Code2, color: 'text-blue-500 bg-blue-50 border-blue-100' },
+  { name: 'Mobile App Development', icon: Smartphone, color: 'text-violet-500 bg-violet-50 border-violet-100' },
+  { name: 'Custom Software', icon: Layers, color: 'text-amber-500 bg-amber-50 border-amber-100' },
+  { name: 'Data Analytics', icon: BarChart3, color: 'text-emerald-500 bg-emerald-50 border-emerald-100' },
+  { name: 'AI / ML Solutions', icon: BrainCircuit, color: 'text-indigo-500 bg-indigo-50 border-indigo-100' },
+];
+
+export interface ModernWaveCardViewProps {
+  card: BusinessCard;
+  publicUrl: string;
+  themeVariant?: 'blue' | 'violet' | 'teal' | 'gold';
+  previewMode?: boolean;
+}
+
+export function ModernWaveCardView({
+  card,
+  publicUrl,
+  themeVariant = 'blue',
+  previewMode = false,
+}: ModernWaveCardViewProps) {
+  const baseTheme = WAVE_THEMES[themeVariant] || WAVE_THEMES.blue;
+  const theme = card.accent_color
+    ? {
+        ...baseTheme,
+        accentColor: card.accent_color,
+        gradientFrom: card.accent_color,
+        gradientTo: `${card.accent_color}cc`,
+        verifiedColor: card.accent_color,
+      }
+    : baseTheme;
+  const [showInquiryModal, setShowInquiryModal] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  // Form states
+  const [leadName, setLeadName] = useState('');
+  const [leadPhone, setLeadPhone] = useState('');
+  const [leadEmail, setLeadEmail] = useState('');
+  const [leadMsg, setLeadMsg] = useState('');
+  const [leadSubmitting, setLeadSubmitting] = useState(false);
+  const [leadFeedback, setLeadFeedback] = useState<string | null>(null);
+
+  const trackEvent = (eventType: 'whatsapp_click' | 'save_contact' | 'qr_scan') => {
+    if (previewMode || !card.slug) return;
+    fetch(`/api/public/${encodeURIComponent(card.slug)}/track`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_type: eventType }),
+      keepalive: true,
+    }).catch(() => {});
+  };
+
+  const whatsappDirectUrl = card.whatsapp
+    ? buildDirectWhatsAppChatUrl(card.whatsapp, card.full_name)
+    : null;
+
+  const whatsappShareUrl = buildWhatsAppShareUrl({
+    cardName: card.full_name,
+    jobTitle: card.job_title,
+    company: card.company,
+    publicUrl,
+  });
+
+  const whatsappUrl = whatsappDirectUrl || whatsappShareUrl;
+  const phoneUrl = card.phone ? `tel:${card.phone}` : whatsappUrl;
+
+  const vcardUrl =
+    !previewMode && card.slug
+      ? `/api/public/${encodeURIComponent(card.slug)}/vcard`
+      : '#';
+
+  const handleSaveContact = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    trackEvent('save_contact');
+    if (previewMode || !card.slug) {
+      e.preventDefault();
+      const vcf = buildVCardContent(card, publicUrl);
+      const blob = new Blob([vcf], { type: 'text/vcard;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${card.slug || 'contact'}.vcf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const handleShare = async () => {
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: `${card.full_name} — Digital Business Card`,
+          text: `Hello, here is ${card.full_name}'s digital business card:`,
+          url: publicUrl,
+        });
+        return;
+      } catch {
+        // Fallback
+      }
+    }
+    // Fallback: copy link
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.open(whatsappShareUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const handleSubmitLead = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!leadName.trim()) return;
+    if (previewMode) {
+      setLeadFeedback('Preview Mode: Inquiries are routed to your card leads inbox.');
+      return;
+    }
+    if (!card.slug) return;
+    setLeadSubmitting(true);
+    setLeadFeedback(null);
+    try {
+      const res = await fetch(`/api/public/${encodeURIComponent(card.slug)}/lead`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          visitor_name: leadName,
+          visitor_phone: leadPhone,
+          visitor_email: leadEmail,
+          message: leadMsg,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setLeadFeedback(json.error || 'Could not send inquiry.');
+        return;
+      }
+      setLeadName('');
+      setLeadPhone('');
+      setLeadEmail('');
+      setLeadMsg('');
+      setLeadFeedback('Message sent successfully!');
+    } catch {
+      setLeadFeedback('Network error. Please try again.');
+    } finally {
+      setLeadSubmitting(false);
+    }
+  };
+
+  // Services list (custom services or default services)
+  const servicesList =
+    card.services && card.services.length > 0
+      ? card.services.map((name, i) => {
+          const fallback = DEFAULT_SERVICES[i % DEFAULT_SERVICES.length];
+          return {
+            name,
+            icon: fallback.icon,
+            color: fallback.color,
+          };
+        })
+      : DEFAULT_SERVICES;
+
+  // Social links
+  const socials = card.social_links || {};
+  const socialItems = [
+    socials.linkedin
+      ? { label: 'LinkedIn', url: socials.linkedin, bg: 'bg-[#0A66C2]' }
+      : null,
+    socials.instagram
+      ? { label: 'Instagram', url: socials.instagram, bg: 'bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888]' }
+      : null,
+    socials.youtube
+      ? { label: 'YouTube', url: socials.youtube, bg: 'bg-[#FF0000]' }
+      : null,
+    socials.facebook
+      ? { label: 'Facebook', url: socials.facebook, bg: 'bg-[#1877F2]' }
+      : null,
+    socials.twitter
+      ? { label: 'X', url: socials.twitter, bg: 'bg-black' }
+      : null,
+  ].filter(Boolean) as Array<{ label: string; url: string; bg: string }>;
+
+  const initials = (card.full_name || 'SC')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('');
+
+  return (
+    <div className={`min-h-screen w-full bg-gradient-to-b ${theme.bgAtmosphere} p-0 sm:px-4 sm:py-8 md:py-12 flex justify-center`}>
+      <main className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white/90 backdrop-blur-xl sm:rounded-[2.25rem] sm:shadow-2xl sm:border sm:border-slate-200/80 overflow-hidden flex flex-col justify-between relative pb-10">
+        
+        {/* Top Header Bar */}
+        <div className="relative z-20 flex items-center justify-between px-5 pt-4 pb-1">
+          {/* Company Brand Logo & Name */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            {card.logo_url ? (
+              <img
+                src={card.logo_url}
+                alt={card.company || 'Logo'}
+                className="h-8 w-8 object-contain rounded-lg"
+              />
+            ) : (
+              <div
+                style={{ backgroundColor: theme.accentColor }}
+                className="h-8 w-8 rounded-lg flex items-center justify-center font-black text-white text-xs shadow-xs"
+              >
+                {card.company?.[0] || 'S'}
+              </div>
+            )}
+            <div className="min-w-0">
+              <span className="block text-xs font-black tracking-tight text-slate-900 leading-snug truncate">
+                {card.company || 'Digital Business Card'}
+              </span>
+            </div>
+          </div>
+
+          {/* Badge: Digital Business Card */}
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-white/90 px-3 py-1 text-[10px] font-bold text-blue-700 shadow-xs backdrop-blur-md shrink-0">
+            <span className="text-xs">🪪</span>
+            <span>Digital Business Card</span>
+          </div>
+        </div>
+
+        {/* Hero Wave Canvas + Avatar */}
+        <div className="relative w-full pt-2 pb-2">
+          {/* Fluid Wave SVG Banner Background */}
+          <div className="relative w-full h-36 sm:h-40 overflow-hidden">
+            <svg
+              className="absolute inset-0 w-full h-full"
+              viewBox="0 0 500 200"
+              preserveAspectRatio="none"
+            >
+              <defs>
+                <linearGradient id={`wave-grad-${theme.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={theme.gradientFrom} />
+                  <stop offset="100%" stopColor={theme.gradientTo} />
+                </linearGradient>
+              </defs>
+              <path
+                d="M 0,0 L 500,0 L 500,120 Q 380,190 250,130 Q 120,70 0,160 Z"
+                fill={`url(#wave-grad-${theme.id})`}
+                opacity="0.9"
+              />
+              <path
+                d="M 0,0 L 500,0 L 500,80 Q 370,160 250,105 Q 130,50 0,110 Z"
+                fill="#ffffff"
+                opacity="0.2"
+              />
+            </svg>
+
+            {/* Optional Cover Banner graphic blend */}
+            {card.cover_url ? (
+              <div className="absolute inset-0 opacity-25 mix-blend-overlay">
+                <img src={card.cover_url} alt="Cover" className="w-full h-full object-cover" />
+              </div>
+            ) : null}
+          </div>
+
+          {/* Centered Avatar with Verified Badge */}
+          <div className="relative z-10 -mt-16 flex justify-center">
+            <div className="relative">
+              {card.avatar_url ? (
+                <img
+                  src={card.avatar_url}
+                  alt={card.full_name}
+                  className="h-28 w-28 sm:h-32 sm:w-32 rounded-[2.25rem] border-4 border-white object-cover shadow-xl bg-slate-100"
+                />
+              ) : (
+                <div
+                  style={{ backgroundColor: theme.accentColor }}
+                  className="h-28 w-28 sm:h-32 sm:w-32 rounded-[2.25rem] border-4 border-white flex items-center justify-center text-3xl font-black text-white shadow-xl"
+                >
+                  {initials}
+                </div>
+              )}
+
+              {/* Verified Blue Checkmark Badge */}
+              <div
+                style={{ backgroundColor: theme.verifiedColor }}
+                className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-white shadow-md"
+                title="Verified Profile"
+              >
+                <Check className="h-4 w-4 stroke-[3]" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Identity & Subtitle Section */}
+        <div className="px-5 text-center mt-1">
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+            {card.full_name}
+          </h1>
+
+          {/* Designation Pill Badge */}
+          <div className="mt-2 inline-flex items-center rounded-full px-4 py-1 text-xs font-bold text-white shadow-sm" style={{ backgroundColor: theme.accentColor }}>
+            {card.job_title}
+          </div>
+
+          {/* Company Name */}
+          {card.company ? (
+            <div className="mt-2.5 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold text-slate-800">
+              <Building2 className="h-4 w-4" style={{ color: theme.accentColor }} />
+              <span>{card.company}</span>
+            </div>
+          ) : null}
+
+          {/* Tagline / Subtitle with horizontal decorative lines */}
+          {card.tagline || card.bio ? (
+            <div className="mt-2.5 mx-auto max-w-xs flex items-center justify-center gap-2 text-xs text-slate-500 font-medium leading-relaxed">
+              <span className="h-px w-6 bg-slate-200" />
+              <p className="line-clamp-2">{card.tagline || card.bio}</p>
+              <span className="h-px w-6 bg-slate-200" />
+            </div>
+          ) : null}
+        </div>
+
+        {/* Action Blocks & Cards */}
+        <div className="px-4 sm:px-5 space-y-4 mt-5">
+
+          {/* 1. Primary 4-Button Quick Action Dock */}
+          <div className="grid grid-cols-4 gap-2">
+            {/* WhatsApp */}
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('whatsapp_click')}
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-b from-[#10B981] to-[#059669] py-3 px-1 text-white shadow-md shadow-emerald-500/20 transition hover:opacity-95 active:scale-95"
+            >
+              <MessageCircle className="h-5 w-5" />
+              <span className="text-[11px] font-bold">WhatsApp</span>
+            </a>
+
+            {/* Call Now */}
+            <a
+              href={phoneUrl}
+              className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-b ${theme.callBtnBg} py-3 px-1 text-white shadow-md transition hover:opacity-95 active:scale-95`}
+            >
+              <Phone className="h-5 w-5" />
+              <span className="text-[11px] font-bold">Call Now</span>
+            </a>
+
+            {/* Save Contact */}
+            <a
+              href={vcardUrl}
+              onClick={handleSaveContact}
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-100 bg-white/95 py-3 px-1 text-slate-800 shadow-md transition hover:bg-slate-50 active:scale-95"
+            >
+              <UserPlus className="h-5 w-5" style={{ color: theme.accentColor }} />
+              <span className="text-[11px] font-bold">Save Contact</span>
+            </a>
+
+            {/* Share */}
+            <button
+              type="button"
+              onClick={handleShare}
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-100 bg-white/95 py-3 px-1 text-slate-800 shadow-md transition hover:bg-slate-50 active:scale-95"
+            >
+              <Share2 className="h-5 w-5" style={{ color: theme.accentColor }} />
+              <span className="text-[11px] font-bold">
+                {copied ? 'Copied!' : 'Share'}
+              </span>
+            </button>
+          </div>
+
+          {/* 2. Our Services Section */}
+          <div className="space-y-2.5 pt-1">
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-1.5">
+                <Layers className="h-4 w-4" style={{ color: theme.accentColor }} />
+                <h3 className="text-xs font-black tracking-tight text-slate-900">
+                  Our Services
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowInquiryModal(true)}
+                className="text-[11px] font-bold text-slate-500 hover:text-slate-800 flex items-center gap-0.5"
+              >
+                <span>View All</span>
+                <ChevronRight className="h-3 w-3" />
+              </button>
+            </div>
+
+            {/* Services Cards (2 rows or horizontal scroll) */}
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              {servicesList.slice(0, 5).map((service, idx) => {
+                const Icon = service.icon;
+                return (
+                  <div
+                    key={`${service.name}-${idx}`}
+                    className="flex flex-col items-center justify-center text-center p-2.5 rounded-2xl border border-slate-100 bg-white/90 shadow-xs"
+                  >
+                    <div className={`h-8 w-8 rounded-xl border flex items-center justify-center ${service.color}`}>
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <span className="mt-2 text-[10px] font-bold text-slate-700 leading-tight line-clamp-2">
+                      {service.name}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3. Contact Info + Live QR Code Row (Side-by-Side!) */}
+          <div className="flex flex-row gap-2.5 items-stretch pt-1">
+            {/* Left Card: Direct Contact Details */}
+            <div className="flex-1 min-w-0 rounded-2xl border border-slate-100 bg-white/95 p-3 shadow-xs space-y-2.5 flex flex-col justify-center">
+              {card.email ? (
+                <a
+                  href={`mailto:${card.email}`}
+                  className="flex items-center gap-2 text-xs text-slate-700 hover:text-slate-900 transition truncate"
+                >
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                    <Mail className="h-3 w-3" />
+                  </div>
+                  <span className="truncate font-semibold">{card.email}</span>
+                </a>
+              ) : null}
+
+              {card.website ? (
+                <a
+                  href={normalizeUrl(card.website)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between text-xs text-slate-700 hover:text-slate-900 transition truncate"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                      <Globe className="h-3 w-3" />
+                    </div>
+                    <span className="truncate font-semibold">
+                      {card.website.replace(/^https?:\/\//, '')}
+                    </span>
+                  </div>
+                  <ExternalLink className="h-3 w-3 shrink-0 text-slate-400 ml-1" />
+                </a>
+              ) : null}
+
+              {card.address ? (
+                <a
+                  href={
+                    card.google_maps_url
+                      ? normalizeUrl(card.google_maps_url)
+                      : `https://maps.google.com/?q=${encodeURIComponent(card.address)}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-xs text-slate-700 hover:text-slate-900 transition"
+                >
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-500">
+                    <MapPin className="h-3 w-3" />
+                  </div>
+                  <span className="font-semibold line-clamp-1">{card.address}</span>
+                </a>
+              ) : null}
+            </div>
+
+            {/* Right Card: Dynamic Live QR Code */}
+            <div className="w-28 sm:w-32 shrink-0 rounded-2xl border border-slate-100 bg-white/95 p-2 shadow-xs flex flex-col items-center justify-center text-center">
+              <div className="p-1 rounded-xl bg-white border border-slate-100 shadow-xs">
+                <QRCodeCanvas
+                  value={publicUrl}
+                  size={76}
+                  level="M"
+                  includeMargin={false}
+                  fgColor="#0f172a"
+                  bgColor="#ffffff"
+                  imageSettings={
+                    card.logo_url
+                      ? {
+                          src: card.logo_url,
+                          x: undefined,
+                          y: undefined,
+                          height: 18,
+                          width: 18,
+                          excavate: true,
+                        }
+                      : undefined
+                  }
+                />
+              </div>
+              <p className="mt-1.5 text-[9px] font-bold text-slate-600 flex items-center justify-center gap-1 leading-tight">
+                <QrCode className="h-2.5 w-2.5 text-slate-500 shrink-0" />
+                <span>Scan to Save</span>
+              </p>
+            </div>
+          </div>
+
+          {/* 4. Connect With Us Social Media Dock */}
+          {socialItems.length > 0 ? (
+            <div className="space-y-2 text-center pt-2">
+              <p className="text-[10px] font-black tracking-wider text-slate-500 uppercase">
+                — Connect With Us —
+              </p>
+              <div className="flex items-center justify-center gap-2.5">
+                {socialItems.map((s) => (
+                  <a
+                    key={s.label}
+                    href={normalizeUrl(s.url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`flex h-9 w-9 items-center justify-center rounded-full text-white shadow-sm transition hover:scale-110 active:scale-95 ${s.bg}`}
+                    title={s.label}
+                  >
+                    <span className="text-xs font-bold">{s.label[0]}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* 5. About Company / Bio Banner */}
+          <div
+            onClick={() => setShowInquiryModal(true)}
+            className={`cursor-pointer rounded-2xl border border-white/80 bg-gradient-to-r ${theme.bannerGradient} p-3.5 shadow-sm transition hover:opacity-95 active:scale-[0.99] flex items-center justify-between mt-2`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+                style={{ backgroundColor: theme.accentColor }}
+              >
+                <Info className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 text-left">
+                <h4 className="text-xs font-bold text-slate-900 truncate">
+                  About {card.company || card.full_name}
+                </h4>
+                <p className="text-[11px] font-medium text-slate-600 truncate">
+                  {card.bio || 'Company • Services • Vision • Contact'}
+                </p>
+              </div>
+            </div>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-xs">
+              <ChevronRight className="h-4 w-4" />
+            </div>
+          </div>
+
+        </div>
+
+        {/* Footer info */}
+        <div className="text-center pt-4 text-[10px] text-slate-400 font-medium">
+          Powered by <span className="font-bold text-slate-600">SmartCard Pro</span>
+        </div>
+
+        {/* Lead / Inquiry / About Modal */}
+        {showInquiryModal ? (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+            onClick={() => setShowInquiryModal(false)}
+          >
+            <div
+              className="w-full max-w-sm rounded-3xl bg-white p-6 text-left shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-base font-bold text-slate-900">
+                  Connect with {card.full_name}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowInquiryModal(false)}
+                  className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {card.bio ? (
+                <div className="mb-4 rounded-2xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600 border border-slate-100">
+                  <p className="font-bold text-slate-800 mb-1">About</p>
+                  {card.bio}
+                </div>
+              ) : null}
+
+              <form onSubmit={handleSubmitLead} className="space-y-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Your Name *"
+                  value={leadName}
+                  onChange={(e) => setLeadName(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
+                />
+                <input
+                  type="tel"
+                  placeholder="Phone / WhatsApp"
+                  value={leadPhone}
+                  onChange={(e) => setLeadPhone(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
+                />
+                <input
+                  type="email"
+                  placeholder="Email Address"
+                  value={leadEmail}
+                  onChange={(e) => setLeadEmail(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
+                />
+                <textarea
+                  rows={3}
+                  placeholder="Your message or inquiry..."
+                  value={leadMsg}
+                  onChange={(e) => setLeadMsg(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
+                />
+                {leadFeedback ? (
+                  <p className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-medium text-slate-700">
+                    {leadFeedback}
+                  </p>
+                ) : null}
+                <button
+                  type="submit"
+                  disabled={leadSubmitting}
+                  style={{ backgroundColor: theme.accentColor }}
+                  className="w-full py-3 text-xs font-bold text-white transition rounded-xl hover:opacity-95 disabled:opacity-60 shadow-md"
+                >
+                  {leadSubmitting ? 'Sending...' : 'Send Message'}
+                </button>
+              </form>
+            </div>
+          </div>
+        ) : null}
+
+      </main>
+    </div>
+  );
+}

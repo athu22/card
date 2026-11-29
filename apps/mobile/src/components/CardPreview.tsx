@@ -173,88 +173,87 @@ export function CardPreview({ card }: { card: PreviewInput }) {
       </View>
 
       <View style={{ marginTop: -40, zIndex: 10, elevation: 5 }} className="px-5 pb-5">
-        {/* Avatar + Template Badge */}
-        <View
-          className={
-            isCenteredLayout
-              ? 'items-center'
-              : 'flex-row items-end justify-between'
-          }
-        >
-          {avatarUri && !avatarError ? (
-            <Image
-              key={avatarUri}
-              source={{ uri: avatarUri }}
-              style={{
-                width: 80,
-                height: 80,
-                borderRadius: isCenteredLayout ? 40 : 22,
-                borderWidth: 4,
-                borderColor: isDark ? '#18181b' : '#ffffff',
-                backgroundColor: '#e2e8f0',
-                elevation: 6,
-                shadowColor: '#000',
-                shadowOpacity: 0.25,
-                shadowRadius: 8,
-                shadowOffset: { width: 0, height: 4 },
-              }}
-              resizeMode="cover"
-              onError={() => setAvatarError(true)}
-            />
-          ) : (
-            <View
-              style={{
-                backgroundColor: accent,
-                width: 80,
-                height: 80,
-                borderRadius: isCenteredLayout ? 40 : 22,
-                borderWidth: 4,
-                borderColor: isDark ? '#18181b' : '#ffffff',
-                elevation: 6,
-                shadowColor: '#000',
-                shadowOpacity: 0.25,
-                shadowRadius: 8,
-                shadowOffset: { width: 0, height: 4 },
-              }}
-              className="items-center justify-center"
-            >
-              <Text className="text-xl font-bold text-white">{initials || 'SC'}</Text>
-            </View>
-          )}
+        {/* Centered Avatar with Verified Badge */}
+        <View className="items-center">
+          <View className="relative">
+            {avatarUri && !avatarError ? (
+              <Image
+                key={avatarUri}
+                source={{ uri: avatarUri }}
+                style={{
+                  width: 84,
+                  height: 84,
+                  borderRadius: 24,
+                  borderWidth: 4,
+                  borderColor: '#ffffff',
+                  backgroundColor: '#e2e8f0',
+                  elevation: 6,
+                  shadowColor: '#000',
+                  shadowOpacity: 0.2,
+                  shadowRadius: 8,
+                  shadowOffset: { width: 0, height: 4 },
+                }}
+                resizeMode="cover"
+                onError={() => setAvatarError(true)}
+              />
+            ) : (
+              <View
+                style={{
+                  backgroundColor: accent,
+                  width: 84,
+                  height: 84,
+                  borderRadius: 24,
+                  borderWidth: 4,
+                  borderColor: '#ffffff',
+                  elevation: 6,
+                  shadowColor: '#000',
+                  shadowOpacity: 0.2,
+                  shadowRadius: 8,
+                  shadowOffset: { width: 0, height: 4 },
+                }}
+                className="items-center justify-center"
+              >
+                <Text className="text-xl font-bold text-white">{initials || 'SC'}</Text>
+              </View>
+            )}
 
-          {!isCenteredLayout ? (
+            {/* Verified Checkmark Badge */}
             <View
-              style={{ backgroundColor: `${accent}20` }}
-              className="rounded-full px-3 py-1"
+              style={{ backgroundColor: accent }}
+              className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full border-2 border-white items-center justify-center shadow-sm"
             >
-              <Text style={{ color: accent }} className="text-[11px] font-semibold">
-                {tpl.name}
-              </Text>
+              <Ionicons name="checkmark-sharp" size={12} color="#ffffff" />
             </View>
-          ) : null}
+          </View>
         </View>
 
         {/* Identity */}
         <Text
           style={{ color: tpl.previewText, fontFamily }}
-          className={`mt-3 text-xl font-bold ${isCenteredLayout ? 'text-center' : ''}`}
+          className="mt-3 text-xl font-bold text-center"
         >
           {card.full_name || 'Your Full Name'}
         </Text>
-        <Text
-          style={{ color: accent, fontFamily }}
-          className={`mt-0.5 text-sm font-semibold ${isCenteredLayout ? 'text-center' : ''}`}
-        >
-          {card.job_title || 'Designation'}
-          {card.company ? ` • ${card.company}` : ''}
-        </Text>
-        {card.business_category ? (
-          <View
-            style={{ backgroundColor: `${accent}18` }}
-            className={`mt-1.5 rounded-full px-2.5 py-0.5 ${
-              isCenteredLayout ? 'self-center' : 'self-start'
-            }`}
+
+        <View className="mt-1 items-center">
+          <View style={{ backgroundColor: accent }} className="rounded-full px-3.5 py-0.5">
+            <Text className="text-[11px] font-bold text-white">
+              {card.job_title || 'Designation'}
+            </Text>
+          </View>
+        </View>
+
+        {card.company ? (
+          <Text
+            style={{ color: isDark ? '#e2e8f0' : '#1e293b' }}
+            className="mt-2 text-center text-xs font-bold"
           >
+            🏢 {card.company}
+          </Text>
+        ) : null}
+
+        {card.business_category ? (
+          <View className="mt-1.5 self-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5">
             <Text style={{ color: accent }} className="text-[10px] font-bold">
               {card.business_category}
             </Text>
@@ -264,54 +263,33 @@ export function CardPreview({ card }: { card: PreviewInput }) {
         {sections.about && card.bio ? (
           <Text
             style={{ color: isDark ? '#94a3b8' : '#475569', fontFamily }}
-            className={`mt-3 text-xs leading-5 ${isCenteredLayout ? 'text-center' : ''}`}
-            numberOfLines={3}
+            className="mt-2 text-center text-xs leading-5"
+            numberOfLines={2}
           >
             {card.bio}
           </Text>
         ) : null}
 
-        {/* Action pills */}
+        {/* 4 Quick Action Buttons */}
         <View className="mt-4 flex-row gap-2">
-          <View
-            style={
-              isOutlineButton
-                ? { borderColor: accent, borderWidth: 1.5, backgroundColor: 'transparent' }
-                : { backgroundColor: accent }
-            }
-            className={`flex-1 flex-row items-center justify-center py-2.5 ${buttonRadiusClass}`}
-          >
-            <Ionicons
-              name="person-add-outline"
-              size={14}
-              color={isOutlineButton ? accent : '#ffffff'}
-            />
-            <Text
-              style={{ color: isOutlineButton ? accent : '#ffffff' }}
-              className="ml-1.5 text-xs font-semibold"
-            >
-              Save Contact
-            </Text>
+          <View className="flex-1 items-center justify-center rounded-2xl bg-emerald-600 py-2.5 shadow-sm">
+            <Ionicons name="logo-whatsapp" size={16} color="#ffffff" />
+            <Text className="mt-1 text-[10px] font-bold text-white">WhatsApp</Text>
           </View>
-          <View
-            style={
-              isOutlineButton
-                ? { borderColor: '#059669', borderWidth: 1.5, backgroundColor: 'transparent' }
-                : { backgroundColor: '#059669' }
-            }
-            className={`flex-1 flex-row items-center justify-center py-2.5 ${buttonRadiusClass}`}
-          >
-            <Ionicons
-              name="logo-whatsapp"
-              size={14}
-              color={isOutlineButton ? '#059669' : '#ffffff'}
-            />
-            <Text
-              style={{ color: isOutlineButton ? '#059669' : '#ffffff' }}
-              className="ml-1.5 text-xs font-semibold"
-            >
-              WhatsApp
-            </Text>
+
+          <View style={{ backgroundColor: accent }} className="flex-1 items-center justify-center rounded-2xl py-2.5 shadow-sm">
+            <Ionicons name="call" size={16} color="#ffffff" />
+            <Text className="mt-1 text-[10px] font-bold text-white">Call Now</Text>
+          </View>
+
+          <View className="flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white py-2.5 shadow-xs">
+            <Ionicons name="person-add" size={16} color={accent} />
+            <Text className="mt-1 text-[10px] font-bold text-slate-800">Save</Text>
+          </View>
+
+          <View className="flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white py-2.5 shadow-xs">
+            <Ionicons name="share-social" size={16} color={accent} />
+            <Text className="mt-1 text-[10px] font-bold text-slate-800">Share</Text>
           </View>
         </View>
 

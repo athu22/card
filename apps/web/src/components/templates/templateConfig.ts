@@ -21,7 +21,7 @@ export interface WebTemplateStyle {
 export const WEB_TEMPLATE_STYLES: Record<TemplateId, WebTemplateStyle> = {
   'classic-professional': {
     pageBg: 'bg-slate-100',
-    cardShell: 'bg-white border border-slate-200 shadow-xl',
+    cardShell: 'bg-white border-0 sm:border border-slate-200 shadow-none sm:shadow-xl',
     headingClass: 'text-slate-900',
     textClass: 'text-slate-900',
     mutedClass: 'text-slate-500',
@@ -32,7 +32,7 @@ export const WEB_TEMPLATE_STYLES: Record<TemplateId, WebTemplateStyle> = {
   },
   'premium-business': {
     pageBg: 'bg-zinc-950',
-    cardShell: 'bg-zinc-900 border border-amber-500/25 shadow-2xl',
+    cardShell: 'bg-zinc-900 border-0 sm:border border-amber-500/25 shadow-none sm:shadow-2xl',
     headingClass: 'text-zinc-50',
     textClass: 'text-zinc-100',
     mutedClass: 'text-zinc-400',
@@ -43,7 +43,7 @@ export const WEB_TEMPLATE_STYLES: Record<TemplateId, WebTemplateStyle> = {
   },
   corporate: {
     pageBg: 'bg-blue-50/70',
-    cardShell: 'bg-white border border-blue-200/80 shadow-xl',
+    cardShell: 'bg-white border-0 sm:border border-blue-200/80 shadow-none sm:shadow-xl',
     headingClass: 'text-slate-950',
     textClass: 'text-slate-900',
     mutedClass: 'text-slate-500',
@@ -54,7 +54,7 @@ export const WEB_TEMPLATE_STYLES: Record<TemplateId, WebTemplateStyle> = {
   },
   'creative-portfolio': {
     pageBg: 'bg-violet-50/80',
-    cardShell: 'bg-white border border-violet-200 shadow-xl',
+    cardShell: 'bg-white border-0 sm:border border-violet-200 shadow-none sm:shadow-xl',
     headingClass: 'text-indigo-950',
     textClass: 'text-slate-900',
     mutedClass: 'text-slate-500',
@@ -65,7 +65,7 @@ export const WEB_TEMPLATE_STYLES: Record<TemplateId, WebTemplateStyle> = {
   },
   'real-estate': {
     pageBg: 'bg-stone-100',
-    cardShell: 'bg-white border border-stone-200 shadow-xl',
+    cardShell: 'bg-white border-0 sm:border border-stone-200 shadow-none sm:shadow-xl',
     headingClass: 'text-stone-900',
     textClass: 'text-stone-900',
     mutedClass: 'text-stone-500',
@@ -76,7 +76,7 @@ export const WEB_TEMPLATE_STYLES: Record<TemplateId, WebTemplateStyle> = {
   },
   healthcare: {
     pageBg: 'bg-teal-50/70',
-    cardShell: 'bg-white border border-teal-200/80 shadow-lg',
+    cardShell: 'bg-white border-0 sm:border border-teal-200/80 shadow-none sm:shadow-lg',
     headingClass: 'text-teal-950',
     textClass: 'text-slate-900',
     mutedClass: 'text-slate-500',
@@ -87,7 +87,7 @@ export const WEB_TEMPLATE_STYLES: Record<TemplateId, WebTemplateStyle> = {
   },
   restaurant: {
     pageBg: 'bg-stone-950',
-    cardShell: 'bg-stone-900 border border-orange-500/25 shadow-2xl',
+    cardShell: 'bg-stone-900 border-0 sm:border border-orange-500/25 shadow-none sm:shadow-2xl',
     headingClass: 'text-stone-50',
     textClass: 'text-stone-100',
     mutedClass: 'text-stone-400',
@@ -98,7 +98,7 @@ export const WEB_TEMPLATE_STYLES: Record<TemplateId, WebTemplateStyle> = {
   },
   freelancer: {
     pageBg: 'bg-slate-950',
-    cardShell: 'bg-slate-900 border border-sky-400/20 shadow-2xl',
+    cardShell: 'bg-slate-900 border-0 sm:border border-sky-400/20 shadow-none sm:shadow-2xl',
     headingClass: 'text-slate-50',
     textClass: 'text-slate-100',
     mutedClass: 'text-slate-400',
