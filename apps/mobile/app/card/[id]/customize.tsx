@@ -96,6 +96,16 @@ export default function CustomizeWebsiteScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<'avatar' | 'cover' | 'logo' | null>(null);
+  const [localPreviews, setLocalPreviews] = useState<{
+    avatar?: string;
+    cover?: string;
+    logo?: string;
+  }>({});
+  const [imageErrors, setImageErrors] = useState<{
+    avatar?: boolean;
+    cover?: boolean;
+    logo?: boolean;
+  }>({});
 
   useEffect(() => {
     if (!id) return;
@@ -142,13 +152,9 @@ export default function CustomizeWebsiteScreen() {
     if (res.canceled || !res.assets[0]) return;
 
     const asset = res.assets[0];
-    const prevAvatar = avatarUrl;
-    const prevCover = coverUrl;
-    const prevLogo = logoUrl;
-    // Immediately update Live Preview with local image while uploading to Storage
-    if (kind === 'avatar') setAvatarUrl(asset.uri);
-    else if (kind === 'cover') setCoverUrl(asset.uri);
-    else setLogoUrl(asset.uri);
+    // Show local image immediately in Live Preview without overwriting persisted URL
+    setLocalPreviews((prev) => ({ ...prev, [kind]: asset.uri }));
+    setImageErrors((prev) => ({ ...prev, [kind]: false }));
 
     setUploading(kind);
     try {
@@ -162,10 +168,9 @@ export default function CustomizeWebsiteScreen() {
       if (kind === 'avatar') setAvatarUrl(url);
       else if (kind === 'cover') setCoverUrl(url);
       else setLogoUrl(url);
+      setLocalPreviews((prev) => ({ ...prev, [kind]: undefined }));
     } catch (err) {
-      if (kind === 'avatar') setAvatarUrl(prevAvatar);
-      else if (kind === 'cover') setCoverUrl(prevCover);
-      else setLogoUrl(prevLogo);
+      setLocalPreviews((prev) => ({ ...prev, [kind]: undefined }));
       Alert.alert('Upload Failed', err instanceof Error ? err.message : 'Try again');
     } finally {
       setUploading(null);
@@ -238,6 +243,10 @@ export default function CustomizeWebsiteScreen() {
     );
   }
 
+  const displayAvatarUrl = localPreviews.avatar || avatarUrl;
+  const displayCoverUrl = localPreviews.cover || coverUrl;
+  const displayLogoUrl = localPreviews.logo || logoUrl;
+
   const previewCard = {
     ...cardToFormValues(card),
     template_id: templateId,
@@ -247,9 +256,9 @@ export default function CustomizeWebsiteScreen() {
     visible_sections: visibleSections,
     services,
     social_links: socialLinks,
-    avatar_url: avatarUrl,
-    cover_url: coverUrl,
-    logo_url: logoUrl,
+    avatar_url: displayAvatarUrl,
+    cover_url: displayCoverUrl,
+    logo_url: displayLogoUrl,
   };
 
   const liveUrl = buildPublicCardUrl(
@@ -425,8 +434,14 @@ export default function CustomizeWebsiteScreen() {
             >
               {uploading === 'avatar' ? (
                 <ActivityIndicator size="small" color="#2563eb" />
-              ) : avatarUrl ? (
-                <Image source={{ uri: avatarUrl }} className="h-12 w-12 rounded-xl" />
+              ) : displayAvatarUrl && !imageErrors.avatar ? (
+                <Image
+                  key={displayAvatarUrl}
+                  source={{ uri: displayAvatarUrl }}
+                  className="h-12 w-12 rounded-xl bg-slate-100"
+                  resizeMode="cover"
+                  onError={() => setImageErrors((prev) => ({ ...prev, avatar: true }))}
+                />
               ) : (
                 <Ionicons name="person-circle-outline" size={26} color="#2563eb" />
               )}
@@ -435,7 +450,14 @@ export default function CustomizeWebsiteScreen() {
               </Text>
             </Pressable>
             {avatarUrl ? (
-              <Pressable onPress={() => setAvatarUrl('')} className="mt-1.5">
+              <Pressable
+                onPress={() => {
+                  setAvatarUrl('');
+                  setLocalPreviews((prev) => ({ ...prev, avatar: undefined }));
+                  setImageErrors((prev) => ({ ...prev, avatar: false }));
+                }}
+                className="mt-1.5"
+              >
                 <Text className="text-[10px] font-semibold text-red-500">Remove</Text>
               </Pressable>
             ) : null}
@@ -448,8 +470,14 @@ export default function CustomizeWebsiteScreen() {
             >
               {uploading === 'cover' ? (
                 <ActivityIndicator size="small" color="#7c3aed" />
-              ) : coverUrl ? (
-                <Image source={{ uri: coverUrl }} className="h-12 w-full rounded-xl" />
+              ) : displayCoverUrl && !imageErrors.cover ? (
+                <Image
+                  key={displayCoverUrl}
+                  source={{ uri: displayCoverUrl }}
+                  className="h-12 w-full rounded-xl bg-slate-100"
+                  resizeMode="cover"
+                  onError={() => setImageErrors((prev) => ({ ...prev, cover: true }))}
+                />
               ) : (
                 <Ionicons name="image-outline" size={26} color="#7c3aed" />
               )}
@@ -458,7 +486,14 @@ export default function CustomizeWebsiteScreen() {
               </Text>
             </Pressable>
             {coverUrl ? (
-              <Pressable onPress={() => setCoverUrl('')} className="mt-1.5">
+              <Pressable
+                onPress={() => {
+                  setCoverUrl('');
+                  setLocalPreviews((prev) => ({ ...prev, cover: undefined }));
+                  setImageErrors((prev) => ({ ...prev, cover: false }));
+                }}
+                className="mt-1.5"
+              >
                 <Text className="text-[10px] font-semibold text-red-500">Remove</Text>
               </Pressable>
             ) : null}
@@ -471,11 +506,13 @@ export default function CustomizeWebsiteScreen() {
             >
               {uploading === 'logo' ? (
                 <ActivityIndicator size="small" color="#0f172a" />
-              ) : logoUrl ? (
+              ) : displayLogoUrl && !imageErrors.logo ? (
                 <Image
-                  source={{ uri: logoUrl }}
-                  className="h-12 w-12 rounded-xl"
+                  key={displayLogoUrl}
+                  source={{ uri: displayLogoUrl }}
+                  className="h-12 w-12 rounded-xl bg-white"
                   resizeMode="contain"
+                  onError={() => setImageErrors((prev) => ({ ...prev, logo: true }))}
                 />
               ) : (
                 <Ionicons name="business-outline" size={26} color="#475569" />
@@ -485,7 +522,14 @@ export default function CustomizeWebsiteScreen() {
               </Text>
             </Pressable>
             {logoUrl ? (
-              <Pressable onPress={() => setLogoUrl('')} className="mt-1.5">
+              <Pressable
+                onPress={() => {
+                  setLogoUrl('');
+                  setLocalPreviews((prev) => ({ ...prev, logo: undefined }));
+                  setImageErrors((prev) => ({ ...prev, logo: false }));
+                }}
+                className="mt-1.5"
+              >
                 <Text className="text-[10px] font-semibold text-red-500">Remove</Text>
               </Pressable>
             ) : null}
@@ -643,6 +687,7 @@ export default function CustomizeWebsiteScreen() {
         title="Save & Update Live Website"
         variant="primary"
         loading={saving}
+        disabled={Boolean(uploading)}
         icon={<Ionicons name="checkmark-circle-outline" size={18} color="#ffffff" />}
         onPress={handleSave}
       />

@@ -1,7 +1,7 @@
 import { getTemplateById, type BusinessCard, type CardStatus } from '@smartcard/shared';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -17,6 +17,38 @@ import { Button } from '../../src/components/ui/Button';
 import { StatusBadge } from '../../src/components/ui/StatusBadge';
 import { useCards } from '../../src/hooks/useCards';
 import { getCardPublicUrl } from '../../src/services/cards.service';
+
+function CardListAvatar({ item }: { item: BusinessCard }) {
+  const [imgError, setImgError] = useState(false);
+  const avatarUri = item.avatar_url?.trim() || '';
+
+  useEffect(() => {
+    setImgError(false);
+  }, [avatarUri]);
+
+  if (avatarUri && !imgError) {
+    return (
+      <Image
+        key={avatarUri}
+        source={{ uri: avatarUri }}
+        className="h-12 w-12 rounded-2xl bg-slate-100"
+        resizeMode="cover"
+        onError={() => setImgError(true)}
+      />
+    );
+  }
+
+  return (
+    <View
+      style={{ backgroundColor: item.accent_color || '#2563eb' }}
+      className="h-12 w-12 items-center justify-center rounded-2xl"
+    >
+      <Text className="text-base font-bold text-white">
+        {item.full_name.slice(0, 2).toUpperCase()}
+      </Text>
+    </View>
+  );
+}
 
 export default function MyCardsScreen() {
   const { cards, loading, refreshing, error, refresh } = useCards();
@@ -55,21 +87,7 @@ export default function MyCardsScreen() {
         >
           <View className="flex-row items-center justify-between">
             <View className="flex-1 flex-row items-center pr-3">
-              {item.avatar_url ? (
-                <Image
-                  source={{ uri: item.avatar_url }}
-                  className="h-12 w-12 rounded-2xl bg-slate-100"
-                />
-              ) : (
-                <View
-                  style={{ backgroundColor: item.accent_color || '#2563eb' }}
-                  className="h-12 w-12 items-center justify-center rounded-2xl"
-                >
-                  <Text className="text-base font-bold text-white">
-                    {item.full_name.slice(0, 2).toUpperCase()}
-                  </Text>
-                </View>
-              )}
+              <CardListAvatar item={item} />
               <View className="ml-3 flex-1">
                 <Text className="text-base font-bold text-slate-900" numberOfLines={1}>
                   {item.full_name}

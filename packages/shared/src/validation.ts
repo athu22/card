@@ -21,6 +21,27 @@ const optionalUrlSchema = z
   .optional()
   .or(z.literal(''));
 
+const LOCAL_URI_PREFIX_RE = /^(file|content|blob|data|ph|assets-library):/i;
+
+const optionalRemoteImageUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => {
+      if (!val) return true;
+      if (LOCAL_URI_PREFIX_RE.test(val)) return false;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Image must finish uploading before saving (invalid or local image URI).' }
+  )
+  .optional()
+  .or(z.literal(''));
+
 export const socialLinksSchema = z.object({
   linkedin: optionalUrlSchema,
   instagram: optionalUrlSchema,
@@ -67,9 +88,9 @@ export const cardInputSchema = z.object({
   website: optionalUrlSchema,
   address: z.string().trim().max(200).optional().or(z.literal('')),
   google_maps_url: optionalUrlSchema,
-  avatar_url: optionalUrlSchema,
-  cover_url: optionalUrlSchema,
-  logo_url: optionalUrlSchema,
+  avatar_url: optionalRemoteImageUrlSchema,
+  cover_url: optionalRemoteImageUrlSchema,
+  logo_url: optionalRemoteImageUrlSchema,
   accent_color: z
     .string()
     .trim()

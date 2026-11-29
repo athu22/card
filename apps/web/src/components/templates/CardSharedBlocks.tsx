@@ -13,6 +13,7 @@ import {
   Phone,
 } from 'lucide-react';
 import React from 'react';
+import { CardAvatarImage } from './CardMedia';
 
 export interface BlockTheme {
   surfaceClass: string;
@@ -55,28 +56,16 @@ export function CardAvatar({
   shapeClass?: string;
   ringClass?: string;
 }) {
-  const borderClass =
-    ringClass ?? (isDark ? 'border-4 border-zinc-900' : 'border-4 border-white');
-
-  if (card.avatar_url) {
-    return (
-      <img
-        src={card.avatar_url}
-        alt={card.full_name}
-        className={`h-24 w-24 object-cover shadow-md ${shapeClass} ${borderClass} ${
-          isDark ? 'bg-zinc-800' : 'bg-slate-100'
-        }`}
-      />
-    );
-  }
-
   return (
-    <div
-      style={{ backgroundColor: accent }}
-      className={`flex h-24 w-24 items-center justify-center text-2xl font-extrabold text-white shadow-md ${shapeClass} ${borderClass}`}
-    >
-      {getCardInitials(card.full_name)}
-    </div>
+    <CardAvatarImage
+      avatarUrl={card.avatar_url}
+      fullName={card.full_name}
+      initials={getCardInitials(card.full_name)}
+      accent={accent}
+      isDark={isDark}
+      shapeClass={shapeClass}
+      ringClass={ringClass}
+    />
   );
 }
 
@@ -98,30 +87,58 @@ export function CardIdentityBlock({
       {eyebrow ? (
         <p
           style={{ color: theme.accentColor }}
-          className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em]"
+          className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.2em]"
         >
           {eyebrow}
         </p>
       ) : null}
-      <h1 className={`text-2xl font-extrabold tracking-tight ${theme.headingClass}`}>
+      <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${theme.headingClass}`}>
         {card.full_name}
       </h1>
-      <p style={{ color: theme.accentColor }} className="mt-1 text-sm font-bold">
-        {card.job_title}
-        {card.company ? ` • ${card.company}` : ''}
-      </p>
-      {card.business_category ? (
-        <span
-          className={`mt-2 inline-block border px-2.5 py-0.5 text-[11px] font-semibold ${theme.buttonRadiusClass} ${theme.chipClass}`}
-        >
-          {card.business_category}
+
+      <div
+        className={`mt-1.5 flex flex-wrap items-center gap-1.5 text-sm sm:text-base font-semibold ${
+          centered ? 'justify-center' : ''
+        }`}
+      >
+        <span style={{ color: theme.accentColor }} className="font-bold">
+          {card.job_title}
         </span>
+        {card.company ? (
+          <>
+            <span className={`${theme.mutedClass} opacity-60`}>•</span>
+            <span className={theme.textClass}>{card.company}</span>
+          </>
+        ) : null}
+      </div>
+
+      {card.address ? (
+        <div
+          className={`mt-1.5 flex items-center gap-1.5 text-xs font-medium ${theme.mutedClass} ${
+            centered ? 'justify-center' : ''
+          }`}
+        >
+          <MapPin className="h-3.5 w-3.5 shrink-0 opacity-75" />
+          <span>{card.address}</span>
+        </div>
       ) : null}
+
+      {card.business_category ? (
+        <div className={`mt-2.5 ${centered ? 'flex justify-center' : ''}`}>
+          <span
+            className={`inline-flex items-center gap-1 border px-3 py-1 text-xs font-semibold ${theme.buttonRadiusClass} ${theme.chipClass}`}
+          >
+            {card.business_category}
+          </span>
+        </div>
+      ) : null}
+
       {card.tagline ? (
-        <p className={`mt-2 text-sm italic ${theme.mutedClass}`}>
+        <p className={`mt-2.5 text-sm italic ${theme.mutedClass}`}>
           “{card.tagline}”
         </p>
       ) : null}
+
       {showAbout && card.bio ? (
         <p className={`mt-3 text-sm leading-relaxed ${theme.mutedClass}`}>
           {card.bio}

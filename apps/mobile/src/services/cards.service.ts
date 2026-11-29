@@ -9,6 +9,7 @@ import {
   type CardStatus,
 } from '@smartcard/shared';
 import { File } from 'expo-file-system';
+import * as LegacyFileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import { ENV } from '../lib/env';
 import { getSupabaseClient } from '../lib/supabase';
@@ -108,6 +109,15 @@ export function cardToFormValues(card: BusinessCard): CardFormValues {
   };
 }
 
+const sanitizeRemoteImageField = (val: string | null | undefined): string | null => {
+  const trimmed = val?.trim() || '';
+  if (!trimmed) return null;
+  if (!/^https?:\/\//i.test(trimmed)) {
+    throw new Error('Image upload did not complete. Please re-select the image before saving.');
+  }
+  return trimmed;
+};
+
 export async function updateCardWebsiteCustomization(params: {
   cardId: string;
   template_id: BusinessCard['template_id'];
@@ -141,9 +151,9 @@ export async function updateCardWebsiteCustomization(params: {
       services: params.services,
       social_links: params.social_links,
       slug: nextSlug,
-      avatar_url: params.avatar_url || null,
-      cover_url: params.cover_url || null,
-      logo_url: params.logo_url || null,
+      avatar_url: sanitizeRemoteImageField(params.avatar_url),
+      cover_url: sanitizeRemoteImageField(params.cover_url),
+      logo_url: sanitizeRemoteImageField(params.logo_url),
     })
     .eq('id', params.cardId)
     .select('*')
@@ -336,14 +346,152 @@ export async function deleteCard(cardId: string): Promise<void> {
   }
 }
 
-function decodeBase64ToUint8Array(base64: string): Uint8Array {
-  const clean = base64.replace(/^data:[^;]+;base64,/, '').replace(/\s/g, '');
-  const binary = globalThis.atob(clean);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
+const MAX_CARD_IMAGE_BYTES = 5 * 1024 * 1024;
+
+const BASE64_ALPHABET =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const BASE64_LOOKUP = new Int16Array(256).fill(-1);
+for (let i = 0; i < BASE64_ALPHABET.length; i += 1) {
+  BASE64_LOOKUP[BASE64_ALPHABET.charCodeAt(i)] = i;
+}
+
+/**
+ * Pure-JS base64 decoder so image uploads never depend on `globalThis.atob`,
+ * which is absent in some React Native / Hermes runtimes.
+ */
+export function decodeBase64ToUint8Array(base64: string): Uint8Array {
+  const normalized = base64
+    .replace(/^data:[^;]+;base64,/i, '')
+    .replace(/[\r\n\s]/g, '')
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+
+  if (!normalized) return new Uint8Array(0);
+
+  const remainder = normalized.length % 4;
+  if (remainder === 1) {
+    throw new Error('Selected image data is corrupted (invalid base64 length).');
   }
+  const padded =
+    remainder === 0 ? normalized : normalized + '='.repeat(4 - remainder);
+
+  const len = padded.length;
+  const padding = padded.endsWith('==') ? 2 : padded.endsWith('=') ? 1 : 0;
+  const byteLength = (len * 3) / 4 - padding;
+  if (byteLength <= 0) return new Uint8Array(0);
+
+  const bytes = new Uint8Array(byteLength);
+  let out = 0;
+
+  for (let i = 0; i < len; i += 4) {
+    const c1 = BASE64_LOOKUP[padded.charCodeAt(i) & 0xff] ?? -1;
+    const c2 = BASE64_LOOKUP[padded.charCodeAt(i + 1) & 0xff] ?? -1;
+    const eq3 = padded.charCodeAt(i + 2) === 61;
+    const eq4 = padded.charCodeAt(i + 3) === 61;
+    const c3 = eq3 ? 0 : (BASE64_LOOKUP[padded.charCodeAt(i + 2) & 0xff] ?? -1);
+    const c4 = eq4 ? 0 : (BASE64_LOOKUP[padded.charCodeAt(i + 3) & 0xff] ?? -1);
+
+    if (c1 < 0 || c2 < 0 || c3 < 0 || c4 < 0) {
+      throw new Error('Selected image data contains invalid base64 characters.');
+    }
+
+    const chunk = (c1 << 18) | (c2 << 12) | (c3 << 6) | c4;
+    if (out < byteLength) bytes[out++] = (chunk >> 16) & 0xff;
+    if (out < byteLength && !eq3) bytes[out++] = (chunk >> 8) & 0xff;
+    if (out < byteLength && !eq4) bytes[out++] = chunk & 0xff;
+  }
+
   return bytes;
+}
+
+export function detectImageFormat(
+  bytes: Uint8Array
+): { mime: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif'; ext: string } | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { mime: 'image/jpeg', ext: 'jpg' };
+  }
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47
+  ) {
+    return { mime: 'image/png', ext: 'png' };
+  }
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x47 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x38
+  ) {
+    return { mime: 'image/gif', ext: 'gif' };
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return { mime: 'image/webp', ext: 'webp' };
+  }
+  return null;
+}
+
+function toExactArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
+async function readLocalImageBytes(params: {
+  localUri: string;
+  base64?: string | null;
+}): Promise<Uint8Array> {
+  if (params.base64) {
+    const decoded = decodeBase64ToUint8Array(params.base64);
+    if (decoded.byteLength > 0) return decoded;
+  }
+
+  if (params.localUri.startsWith('data:')) {
+    return decodeBase64ToUint8Array(params.localUri);
+  }
+
+  if (Platform.OS !== 'web') {
+    try {
+      const localFile = new File(params.localUri);
+      const nativeBytes = await localFile.bytes();
+      if (nativeBytes && nativeBytes.byteLength > 0) {
+        return nativeBytes;
+      }
+    } catch {
+      // Fallback to legacy FileSystem reader (handles additional content:// or cache URIs)
+    }
+
+    try {
+      const base64String = await LegacyFileSystem.readAsStringAsync(params.localUri, {
+        encoding: LegacyFileSystem.EncodingType.Base64,
+      });
+      const legacyBytes = decodeBase64ToUint8Array(base64String);
+      if (legacyBytes.byteLength > 0) {
+        return legacyBytes;
+      }
+    } catch {
+      // Fall through to checked fetch below
+    }
+  }
+
+  const response = await fetch(params.localUri);
+  if (!response.ok) {
+    throw new Error(`Selected image file could not be read (HTTP ${response.status}).`);
+  }
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 export async function uploadCardImage(params: {
@@ -354,34 +502,32 @@ export async function uploadCardImage(params: {
   base64?: string | null;
 }): Promise<string> {
   const supabase = getSupabaseClient();
+  const bytes = await readLocalImageBytes(params);
 
-  let fileBytes: Uint8Array | ArrayBuffer;
-  if (params.base64 && typeof globalThis.atob === 'function') {
-    fileBytes = decodeBase64ToUint8Array(params.base64);
-  } else if (Platform.OS !== 'web') {
-    const localFile = new File(params.localUri);
-    fileBytes = await localFile.arrayBuffer();
-  } else {
-    const response = await fetch(params.localUri);
-    fileBytes = await response.arrayBuffer();
-  }
-
-  if (!fileBytes || fileBytes.byteLength === 0) {
+  if (!bytes || bytes.byteLength === 0) {
     throw new Error('Selected image could not be read (0 bytes). Please pick another image.');
   }
 
-  const normalizedMime =
-    params.mimeType && params.mimeType.startsWith('image/')
-      ? params.mimeType
-      : 'image/jpeg';
-  const rawExt = normalizedMime.split('/')[1] || 'jpg';
-  const ext = rawExt === 'jpeg' ? 'jpg' : rawExt;
-  const filePath = `${params.userId}/${params.kind}-${Date.now()}.${ext}`;
+  if (bytes.byteLength > MAX_CARD_IMAGE_BYTES) {
+    throw new Error('Image must be 5 MB or smaller. Please pick a smaller image.');
+  }
+
+  // Reject error text/HTML bodies (such as Android OkHttp 404 "File not found")
+  const detected = detectImageFormat(bytes);
+  if (!detected) {
+    throw new Error(
+      'Selected file could not be decoded as a JPEG, PNG, GIF, or WebP image. Please pick another photo.'
+    );
+  }
+
+  const filePath = `${params.userId}/${params.kind}-${Date.now()}.${detected.ext}`;
+  const uploadBody = toExactArrayBuffer(bytes);
 
   const { error: uploadError } = await supabase.storage
     .from('card-media')
-    .upload(filePath, fileBytes, {
-      contentType: normalizedMime,
+    .upload(filePath, uploadBody, {
+      contentType: detected.mime,
+      cacheControl: '3600',
       upsert: true,
     });
 

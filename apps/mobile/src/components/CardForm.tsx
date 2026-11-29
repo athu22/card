@@ -72,6 +72,16 @@ export function CardForm({
   const [uploadingKind, setUploadingKind] = useState<'avatar' | 'logo' | 'cover' | null>(
     null
   );
+  const [localPreviews, setLocalPreviews] = useState<{
+    avatar?: string;
+    cover?: string;
+    logo?: string;
+  }>({});
+  const [imageErrors, setImageErrors] = useState<{
+    avatar?: boolean;
+    cover?: boolean;
+    logo?: boolean;
+  }>({});
   const [showPreview, setShowPreview] = useState(true);
 
   const updateField = <K extends keyof CardFormValues>(key: K, val: CardFormValues[K]) => {
@@ -114,9 +124,9 @@ export function CardForm({
     const asset = result.assets[0];
     const fieldKey =
       kind === 'avatar' ? 'avatar_url' : kind === 'logo' ? 'logo_url' : 'cover_url';
-    const previousUri = values[fieldKey];
-    // Show local image immediately in Live Preview while uploading
-    updateField(fieldKey, asset.uri);
+    // Show local image immediately in Live Preview while uploading without polluting saved URL
+    setLocalPreviews((prev) => ({ ...prev, [kind]: asset.uri }));
+    setImageErrors((prev) => ({ ...prev, [kind]: false }));
     setUploadingKind(kind);
     try {
       const publicUrl = await uploadCardImage({
@@ -127,8 +137,9 @@ export function CardForm({
         base64: asset.base64,
       });
       updateField(fieldKey, publicUrl);
+      setLocalPreviews((prev) => ({ ...prev, [kind]: undefined }));
     } catch (err) {
-      updateField(fieldKey, previousUri);
+      setLocalPreviews((prev) => ({ ...prev, [kind]: undefined }));
       Alert.alert(
         'Upload Failed',
         err instanceof Error ? err.message : 'Unable to upload image'
@@ -136,6 +147,14 @@ export function CardForm({
     } finally {
       setUploadingKind(null);
     }
+  };
+
+  const handleClearImage = (kind: 'avatar' | 'logo' | 'cover') => {
+    const fieldKey =
+      kind === 'avatar' ? 'avatar_url' : kind === 'logo' ? 'logo_url' : 'cover_url';
+    updateField(fieldKey, '');
+    setLocalPreviews((prev) => ({ ...prev, [kind]: undefined }));
+    setImageErrors((prev) => ({ ...prev, [kind]: false }));
   };
 
   const handleAddService = () => {
@@ -160,6 +179,15 @@ export function CardForm({
 
   const previewSlug = slugifyName(values.preferred_slug || values.full_name || 'your-name');
   const previewUrl = buildPublicCardUrl(ENV.publicWebUrl, previewSlug);
+  const displayAvatarUri = localPreviews.avatar || values.avatar_url;
+  const displayCoverUri = localPreviews.cover || values.cover_url;
+  const displayLogoUri = localPreviews.logo || values.logo_url;
+  const previewCardValues: CardFormValues = {
+    ...values,
+    avatar_url: displayAvatarUri,
+    cover_url: displayCoverUri,
+    logo_url: displayLogoUri,
+  };
 
   return (
     <ScrollView className="flex-1 bg-white" contentContainerClassName="p-4 pb-14">
@@ -188,7 +216,7 @@ export function CardForm({
 
       {showPreview ? (
         <View className="mb-5">
-          <CardPreview card={values} />
+          <CardPreview card={previewCardValues} />
         </View>
       ) : null}
 
@@ -200,60 +228,93 @@ export function CardForm({
         accent="blue"
         className="mb-4"
       >
-        <Pressable
-          onPress={() => handlePickImage('avatar')}
-          className="mb-3 flex-row items-center rounded-2xl border border-dashed border-blue-300 bg-blue-50/40 p-3.5"
-        >
-          {uploadingKind === 'avatar' ? (
-            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white">
-              <ActivityIndicator size="small" color="#2563eb" />
+        <View className="mb-3">
+          <Pressable
+            onPress={() => handlePickImage('avatar')}
+            className="flex-row items-center rounded-2xl border border-dashed border-blue-300 bg-blue-50/40 p-3.5"
+          >
+            {uploadingKind === 'avatar' ? (
+              <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white">
+                <ActivityIndicator size="small" color="#2563eb" />
+              </View>
+            ) : displayAvatarUri && !imageErrors.avatar ? (
+              <Image
+                key={displayAvatarUri}
+                source={{ uri: displayAvatarUri }}
+                className="h-14 w-14 rounded-2xl bg-slate-100"
+                resizeMode="cover"
+                onError={() => setImageErrors((prev) => ({ ...prev, avatar: true }))}
+              />
+            ) : (
+              <View className="h-14 w-14 items-center justify-center rounded-2xl bg-blue-100">
+                <Ionicons name="camera-outline" size={24} color="#2563eb" />
+              </View>
+            )}
+            <View className="ml-3.5 flex-1">
+              <Text className="text-sm font-bold text-slate-900">Profile Photo</Text>
+              <Text className="text-xs text-slate-500">
+                {uploadingKind === 'avatar'
+                  ? 'Uploading photo...'
+                  : displayAvatarUri
+                  ? 'Tap to change photo'
+                  : 'Upload square headshot'}
+              </Text>
             </View>
-          ) : values.avatar_url ? (
-            <Image
-              source={{ uri: values.avatar_url }}
-              className="h-14 w-14 rounded-2xl bg-slate-100"
-            />
-          ) : (
-            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-blue-100">
-              <Ionicons name="camera-outline" size={24} color="#2563eb" />
-            </View>
-          )}
-          <View className="ml-3.5 flex-1">
-            <Text className="text-sm font-bold text-slate-900">Profile Photo</Text>
-            <Text className="text-xs text-slate-500">
-              {values.avatar_url ? 'Tap to change photo' : 'Upload square headshot'}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-        </Pressable>
+            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+          </Pressable>
+          {values.avatar_url && uploadingKind !== 'avatar' ? (
+            <Pressable
+              onPress={() => handleClearImage('avatar')}
+              className="mt-1.5 self-end px-2 py-0.5"
+            >
+              <Text className="text-[11px] font-semibold text-red-500">Remove photo</Text>
+            </Pressable>
+          ) : null}
+        </View>
 
-        <Pressable
-          onPress={() => handlePickImage('cover')}
-          className="mb-4 flex-row items-center rounded-2xl border border-dashed border-violet-300 bg-violet-50/40 p-3.5"
-        >
-          {uploadingKind === 'cover' ? (
-            <View className="h-14 w-20 items-center justify-center rounded-2xl bg-white">
-              <ActivityIndicator size="small" color="#7c3aed" />
+        <View className="mb-4">
+          <Pressable
+            onPress={() => handlePickImage('cover')}
+            className="flex-row items-center rounded-2xl border border-dashed border-violet-300 bg-violet-50/40 p-3.5"
+          >
+            {uploadingKind === 'cover' ? (
+              <View className="h-14 w-20 items-center justify-center rounded-2xl bg-white">
+                <ActivityIndicator size="small" color="#7c3aed" />
+              </View>
+            ) : displayCoverUri && !imageErrors.cover ? (
+              <Image
+                key={displayCoverUri}
+                source={{ uri: displayCoverUri }}
+                className="h-14 w-20 rounded-2xl bg-slate-100"
+                resizeMode="cover"
+                onError={() => setImageErrors((prev) => ({ ...prev, cover: true }))}
+              />
+            ) : (
+              <View className="h-14 w-20 items-center justify-center rounded-2xl bg-violet-100">
+                <Ionicons name="image-outline" size={24} color="#7c3aed" />
+              </View>
+            )}
+            <View className="ml-3.5 flex-1">
+              <Text className="text-sm font-bold text-slate-900">Cover Image</Text>
+              <Text className="text-xs text-slate-500">
+                {uploadingKind === 'cover'
+                  ? 'Uploading cover...'
+                  : displayCoverUri
+                  ? 'Tap to change cover banner'
+                  : 'Upload 16:9 website header'}
+              </Text>
             </View>
-          ) : values.cover_url ? (
-            <Image
-              source={{ uri: values.cover_url }}
-              className="h-14 w-20 rounded-2xl bg-slate-100"
-              resizeMode="cover"
-            />
-          ) : (
-            <View className="h-14 w-20 items-center justify-center rounded-2xl bg-violet-100">
-              <Ionicons name="image-outline" size={24} color="#7c3aed" />
-            </View>
-          )}
-          <View className="ml-3.5 flex-1">
-            <Text className="text-sm font-bold text-slate-900">Cover Image</Text>
-            <Text className="text-xs text-slate-500">
-              {values.cover_url ? 'Tap to change cover banner' : 'Upload 16:9 website header'}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-        </Pressable>
+            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+          </Pressable>
+          {values.cover_url && uploadingKind !== 'cover' ? (
+            <Pressable
+              onPress={() => handleClearImage('cover')}
+              className="mt-1.5 self-end px-2 py-0.5"
+            >
+              <Text className="text-[11px] font-semibold text-red-500">Remove cover</Text>
+            </Pressable>
+          ) : null}
+        </View>
 
         <Input
           label="Full Name"
@@ -279,33 +340,49 @@ export function CardForm({
         accent="purple"
         className="mb-4"
       >
-        <Pressable
-          onPress={() => handlePickImage('logo')}
-          className="mb-4 flex-row items-center rounded-2xl border border-dashed border-violet-300 bg-violet-50/40 p-3.5"
-        >
-          {uploadingKind === 'logo' ? (
-            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white">
-              <ActivityIndicator size="small" color="#7c3aed" />
+        <View className="mb-4">
+          <Pressable
+            onPress={() => handlePickImage('logo')}
+            className="flex-row items-center rounded-2xl border border-dashed border-violet-300 bg-violet-50/40 p-3.5"
+          >
+            {uploadingKind === 'logo' ? (
+              <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white">
+                <ActivityIndicator size="small" color="#7c3aed" />
+              </View>
+            ) : displayLogoUri && !imageErrors.logo ? (
+              <Image
+                key={displayLogoUri}
+                source={{ uri: displayLogoUri }}
+                className="h-14 w-14 rounded-2xl bg-white"
+                resizeMode="contain"
+                onError={() => setImageErrors((prev) => ({ ...prev, logo: true }))}
+              />
+            ) : (
+              <View className="h-14 w-14 items-center justify-center rounded-2xl bg-violet-100">
+                <Ionicons name="business-outline" size={24} color="#7c3aed" />
+              </View>
+            )}
+            <View className="ml-3.5 flex-1">
+              <Text className="text-sm font-bold text-slate-900">Company Logo</Text>
+              <Text className="text-xs text-slate-500">
+                {uploadingKind === 'logo'
+                  ? 'Uploading logo...'
+                  : displayLogoUri
+                  ? 'Tap to change logo'
+                  : 'Upload PNG/JPG company logo'}
+              </Text>
             </View>
-          ) : values.logo_url ? (
-            <Image
-              source={{ uri: values.logo_url }}
-              className="h-14 w-14 rounded-2xl bg-white"
-              resizeMode="contain"
-            />
-          ) : (
-            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-violet-100">
-              <Ionicons name="business-outline" size={24} color="#7c3aed" />
-            </View>
-          )}
-          <View className="ml-3.5 flex-1">
-            <Text className="text-sm font-bold text-slate-900">Company Logo</Text>
-            <Text className="text-xs text-slate-500">
-              {values.logo_url ? 'Tap to change logo' : 'Upload PNG/JPG company logo'}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-        </Pressable>
+            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+          </Pressable>
+          {values.logo_url && uploadingKind !== 'logo' ? (
+            <Pressable
+              onPress={() => handleClearImage('logo')}
+              className="mt-1.5 self-end px-2 py-0.5"
+            >
+              <Text className="text-[11px] font-semibold text-red-500">Remove logo</Text>
+            </Pressable>
+          ) : null}
+        </View>
 
         <Input
           label="Company Name"

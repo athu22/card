@@ -174,15 +174,37 @@ export function TemplateLivePreviewClient({
   ) => {
     const file = e.target.files?.[0];
     if (!file || !initialUserId) return;
+
+    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+    if (!allowedTypes.has(file.type)) {
+      setFeedback({
+        tone: 'error',
+        text: 'Please upload a JPEG, PNG, WebP, or GIF image.',
+      });
+      return;
+    }
+    if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+      setFeedback({
+        tone: 'error',
+        text: 'Image must be non-empty and 5 MB or smaller.',
+      });
+      return;
+    }
+
     setUploadingKind(kind);
     setFeedback(null);
     try {
       const supabase = createClient();
-      const ext = file.name.split('.').pop() || 'jpg';
+      const rawExt = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const ext = rawExt === 'jpeg' ? 'jpg' : rawExt;
       const filePath = `${initialUserId}/${kind}-${Date.now()}.${ext}`;
       const { error } = await supabase.storage
         .from('card-media')
-        .upload(filePath, file, { contentType: file.type, upsert: true });
+        .upload(filePath, file, {
+          contentType: file.type,
+          cacheControl: '3600',
+          upsert: true,
+        });
       if (error) {
         setFeedback({ tone: 'error', text: `Upload failed: ${error.message}` });
         return;
@@ -197,6 +219,7 @@ export function TemplateLivePreviewClient({
       });
     } finally {
       setUploadingKind(null);
+      e.target.value = '';
     }
   };
 

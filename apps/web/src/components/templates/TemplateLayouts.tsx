@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import React from 'react';
 import { PublicCardActions } from '../PublicCardActions';
+import { CardCoverBanner, CardLogoImage } from './CardMedia';
 import {
   CardAvatar,
   CardIdentityBlock,
@@ -63,31 +64,29 @@ export function ClassicProfessionalTemplate({
   );
 
   return (
-    <div className={`min-h-screen px-4 py-8 sm:py-12 ${style.pageBg} ${fontClass}`}>
-      <main className={`mx-auto w-full max-w-lg overflow-hidden rounded-[2rem] ${style.cardShell}`}>
+    <div className={`min-h-screen px-3 py-4 sm:px-4 sm:py-10 ${style.pageBg} ${fontClass}`}>
+      <main className={`mx-auto w-full max-w-md sm:max-w-lg overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] ${style.cardShell}`}>
         <div className="relative">
-          {card.cover_url ? (
-            <img
-              src={card.cover_url}
-              alt={`${card.full_name} cover`}
-              className="h-44 w-full object-cover"
-            />
-          ) : (
-            <div
-              style={{ background: `linear-gradient(135deg, ${accent} 0%, ${accent}cc 100%)` }}
-              className="h-36 w-full"
-            />
-          )}
+          <CardCoverBanner
+            coverUrl={card.cover_url}
+            alt={`${card.full_name} cover`}
+            imageClassName="h-48 sm:h-52 w-full object-cover"
+            fallbackStyle={{ background: `linear-gradient(135deg, ${accent} 0%, ${accent}cc 100%)` }}
+            fallbackClassName="h-40 sm:h-44 w-full"
+          />
 
-          <div className="-mt-12 flex items-end justify-between px-6">
-            <CardAvatar card={card} accent={accent} isDark={false} />
-            {card.logo_url ? (
-              <img
-                src={card.logo_url}
+          {card.logo_url ? (
+            <div className="absolute right-4 top-4 z-20">
+              <CardLogoImage
+                logoUrl={card.logo_url}
                 alt={card.company || 'Company Logo'}
-                className="h-12 w-12 rounded-xl border border-slate-200/70 bg-white object-contain p-1 shadow-sm"
+                className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl border border-white/60 bg-white/95 object-contain p-1.5 shadow-lg backdrop-blur-md ring-1 ring-black/5"
               />
-            ) : null}
+            </div>
+          ) : null}
+
+          <div className="relative z-10 -mt-12 sm:-mt-14 flex items-end justify-between px-6">
+            <CardAvatar card={card} accent={accent} isDark={false} shapeClass="rounded-3xl" />
           </div>
         </div>
 
@@ -129,34 +128,38 @@ export function PremiumBusinessTemplate({
   );
 
   return (
-    <div className={`min-h-screen px-4 py-8 sm:py-12 ${style.pageBg} ${fontClass}`}>
-      <main className={`mx-auto w-full max-w-lg overflow-hidden rounded-[2rem] ${style.cardShell}`}>
+    <div className={`min-h-screen px-3 py-4 sm:px-4 sm:py-10 ${style.pageBg} ${fontClass}`}>
+      <main className={`mx-auto w-full max-w-md sm:max-w-lg overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] ${style.cardShell}`}>
         <div className="relative">
-          {card.cover_url ? (
-            <img
-              src={card.cover_url}
-              alt={`${card.full_name} cover`}
-              className="h-44 w-full object-cover opacity-90"
-            />
-          ) : (
-            <div
-              style={{
-                background: `linear-gradient(135deg, #09090b 0%, ${accent}55 55%, #18181b 100%)`,
-              }}
-              className="h-36 w-full"
-            />
-          )}
+          <CardCoverBanner
+            coverUrl={card.cover_url}
+            alt={`${card.full_name} cover`}
+            imageClassName="h-48 sm:h-52 w-full object-cover opacity-90"
+            fallbackStyle={{
+              background: `linear-gradient(135deg, #09090b 0%, ${accent}55 55%, #18181b 100%)`,
+            }}
+            fallbackClassName="h-40 sm:h-44 w-full"
+          />
+          {card.logo_url ? (
+            <div className="absolute left-4 top-4 z-20">
+              <CardLogoImage
+                logoUrl={card.logo_url}
+                alt={card.company || 'Company Logo'}
+                className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl border border-amber-500/30 bg-zinc-900/90 object-contain p-1.5 shadow-lg backdrop-blur-md ring-1 ring-amber-400/20"
+              />
+            </div>
+          ) : null}
           <div className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-zinc-950/80 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-amber-300 backdrop-blur-sm">
             <Crown className="h-3 w-3" />
             Executive
           </div>
-          <div className="-mt-12 flex justify-center px-6">
+          <div className="relative z-10 -mt-12 sm:-mt-14 flex justify-center px-6">
             <CardAvatar
               card={card}
               accent={accent}
               isDark
               shapeClass="rounded-full"
-              ringClass="border-4 border-zinc-900 ring-2 ring-amber-400/50"
+              ringClass="border-4 border-zinc-900 ring-2 ring-amber-400/50 shadow-2xl"
             />
           </div>
         </div>
@@ -209,8 +212,8 @@ export function CorporateTemplate({
   const { style, fontClass, sections, accent, blockTheme } = buildContext(card, 'corporate');
 
   return (
-    <div className={`min-h-screen px-4 py-8 sm:py-12 ${style.pageBg} ${fontClass}`}>
-      <main className={`mx-auto w-full max-w-lg overflow-hidden rounded-2xl ${style.cardShell}`}>
+    <div className={`min-h-screen px-3 py-4 sm:px-4 sm:py-10 ${style.pageBg} ${fontClass}`}>
+      <main className={`mx-auto w-full max-w-md sm:max-w-lg overflow-hidden rounded-2xl sm:rounded-3xl ${style.cardShell}`}>
         {/* Enterprise top bar */}
         <div
           style={{ borderBottomColor: `${accent}30` }}
@@ -239,20 +242,15 @@ export function CorporateTemplate({
         </div>
 
         <div className="relative">
-          {card.cover_url ? (
-            <img
-              src={card.cover_url}
-              alt={`${card.full_name} cover`}
-              className="h-36 w-full object-cover"
-            />
-          ) : (
-            <div
-              style={{ background: `linear-gradient(120deg, #0f172a 0%, ${accent} 100%)` }}
-              className="h-28 w-full"
-            />
-          )}
-          <div className="-mt-12 flex items-end justify-between px-6">
-            <CardAvatar card={card} accent={accent} isDark={false} shapeClass="rounded-xl" />
+          <CardCoverBanner
+            coverUrl={card.cover_url}
+            alt={`${card.full_name} cover`}
+            imageClassName="h-40 sm:h-44 w-full object-cover"
+            fallbackStyle={{ background: `linear-gradient(120deg, #0f172a 0%, ${accent} 100%)` }}
+            fallbackClassName="h-32 sm:h-36 w-full"
+          />
+          <div className="relative z-10 -mt-12 sm:-mt-14 flex items-end justify-between px-6">
+            <CardAvatar card={card} accent={accent} isDark={false} shapeClass="rounded-2xl" />
           </div>
         </div>
 
@@ -301,41 +299,38 @@ export function CreativePortfolioTemplate({
   );
 
   return (
-    <div className={`min-h-screen px-4 py-8 sm:py-12 ${style.pageBg} ${fontClass}`}>
-      <main className={`mx-auto w-full max-w-lg overflow-hidden rounded-[2.25rem] ${style.cardShell}`}>
+    <div className={`min-h-screen px-3 py-4 sm:px-4 sm:py-10 ${style.pageBg} ${fontClass}`}>
+      <main className={`mx-auto w-full max-w-md sm:max-w-lg overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] ${style.cardShell}`}>
         <div className="relative">
-          {card.cover_url ? (
-            <img
-              src={card.cover_url}
-              alt={`${card.full_name} cover`}
-              className="h-48 w-full object-cover"
-            />
-          ) : (
-            <div
-              style={{
-                background: `linear-gradient(125deg, ${accent} 0%, #2563EB 55%, #EC4899 100%)`,
-              }}
-              className="h-40 w-full"
-            />
-          )}
+          <CardCoverBanner
+            coverUrl={card.cover_url}
+            alt={`${card.full_name} cover`}
+            imageClassName="h-48 sm:h-52 w-full object-cover"
+            fallbackStyle={{
+              background: `linear-gradient(125deg, ${accent} 0%, #2563EB 55%, #EC4899 100%)`,
+            }}
+            fallbackClassName="h-40 sm:h-44 w-full"
+          />
           <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold text-indigo-950 shadow-sm backdrop-blur-sm">
             <Palette className="h-3.5 w-3.5" style={{ color: accent }} />
             {card.business_category || 'Creative Studio'}
           </div>
-          <div className="-mt-12 flex items-end justify-between px-6">
+          {card.logo_url ? (
+            <div className="absolute right-4 top-4 z-20">
+              <CardLogoImage
+                logoUrl={card.logo_url}
+                alt={card.company || 'Studio Logo'}
+                className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl border border-violet-200 bg-white/95 object-contain p-1.5 shadow-lg backdrop-blur-md ring-1 ring-black/5"
+              />
+            </div>
+          ) : null}
+          <div className="relative z-10 -mt-12 sm:-mt-14 flex items-end justify-between px-6">
             <CardAvatar
               card={card}
               accent={accent}
               isDark={false}
               shapeClass="rounded-3xl"
             />
-            {card.logo_url ? (
-              <img
-                src={card.logo_url}
-                alt={card.company || 'Studio Logo'}
-                className="h-12 w-12 rounded-2xl border border-violet-200 bg-white object-contain p-1 shadow-sm"
-              />
-            ) : null}
           </div>
         </div>
 
@@ -383,38 +378,35 @@ export function RealEstateTemplate({
   );
 
   return (
-    <div className={`min-h-screen px-4 py-8 sm:py-12 ${style.pageBg} ${fontClass}`}>
-      <main className={`mx-auto w-full max-w-lg overflow-hidden rounded-3xl ${style.cardShell}`}>
+    <div className={`min-h-screen px-3 py-4 sm:px-4 sm:py-10 ${style.pageBg} ${fontClass}`}>
+      <main className={`mx-auto w-full max-w-md sm:max-w-lg overflow-hidden rounded-3xl ${style.cardShell}`}>
         <div className="relative">
-          {card.cover_url ? (
-            <img
-              src={card.cover_url}
-              alt={`${card.full_name} cover`}
-              className="h-52 w-full object-cover"
-            />
-          ) : (
-            <div
-              style={{
-                background: `linear-gradient(135deg, #292524 0%, ${accent} 100%)`,
-              }}
-              className="h-44 w-full"
-            />
-          )}
+          <CardCoverBanner
+            coverUrl={card.cover_url}
+            alt={`${card.full_name} cover`}
+            imageClassName="h-52 sm:h-56 w-full object-cover"
+            fallbackStyle={{
+              background: `linear-gradient(135deg, #292524 0%, ${accent} 100%)`,
+            }}
+            fallbackClassName="h-44 sm:h-48 w-full"
+          />
+          {card.logo_url ? (
+            <div className="absolute right-4 top-4 z-20">
+              <CardLogoImage
+                logoUrl={card.logo_url}
+                alt={card.company || 'Agency Logo'}
+                className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl border border-stone-200 bg-white/95 object-contain p-1.5 shadow-lg backdrop-blur-md ring-1 ring-black/5"
+              />
+            </div>
+          ) : null}
           {card.address ? (
             <div className="absolute bottom-3 right-3 inline-flex max-w-[70%] items-center gap-1 rounded-full bg-stone-950/75 px-3 py-1 text-[11px] font-medium text-stone-100 backdrop-blur-sm">
               <MapPin className="h-3 w-3 shrink-0 text-amber-300" />
               <span className="truncate">{card.address}</span>
             </div>
           ) : null}
-          <div className="-mt-12 flex items-end justify-between px-6">
-            <CardAvatar card={card} accent={accent} isDark={false} />
-            {card.logo_url ? (
-              <img
-                src={card.logo_url}
-                alt={card.company || 'Agency Logo'}
-                className="h-12 w-12 rounded-xl border border-stone-200 bg-white object-contain p-1 shadow-sm"
-              />
-            ) : null}
+          <div className="relative z-10 -mt-12 sm:-mt-14 flex items-end justify-between px-6">
+            <CardAvatar card={card} accent={accent} isDark={false} shapeClass="rounded-2xl" />
           </div>
         </div>
 
@@ -473,28 +465,32 @@ export function HealthcareTemplate({
   );
 
   return (
-    <div className={`min-h-screen px-4 py-8 sm:py-12 ${style.pageBg} ${fontClass}`}>
-      <main className={`mx-auto w-full max-w-lg overflow-hidden rounded-[2rem] ${style.cardShell}`}>
+    <div className={`min-h-screen px-3 py-4 sm:px-4 sm:py-10 ${style.pageBg} ${fontClass}`}>
+      <main className={`mx-auto w-full max-w-md sm:max-w-lg overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] ${style.cardShell}`}>
         <div className="relative">
-          {card.cover_url ? (
-            <img
-              src={card.cover_url}
-              alt={`${card.full_name} clinic`}
-              className="h-44 w-full object-cover"
-            />
-          ) : (
-            <div
-              style={{
-                background: `linear-gradient(135deg, ${accent} 0%, #0f766e 100%)`,
-              }}
-              className="h-36 w-full"
-            />
-          )}
-          <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-teal-900 shadow-sm">
+          <CardCoverBanner
+            coverUrl={card.cover_url}
+            alt={`${card.full_name} clinic`}
+            imageClassName="h-48 sm:h-52 w-full object-cover"
+            fallbackStyle={{
+              background: `linear-gradient(135deg, ${accent} 0%, #0f766e 100%)`,
+            }}
+            fallbackClassName="h-40 sm:h-44 w-full"
+          />
+          <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-teal-900 shadow-sm backdrop-blur-sm">
             <Stethoscope className="h-3.5 w-3.5" style={{ color: accent }} />
             Patient Care & Practice
           </div>
-          <div className="-mt-12 flex justify-center px-6">
+          {card.logo_url ? (
+            <div className="absolute right-4 top-4 z-20">
+              <CardLogoImage
+                logoUrl={card.logo_url}
+                alt={card.company || 'Clinic Logo'}
+                className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl border border-teal-200 bg-white/95 object-contain p-1.5 shadow-lg backdrop-blur-md ring-1 ring-black/5"
+              />
+            </div>
+          ) : null}
+          <div className="relative z-10 -mt-12 sm:-mt-14 flex justify-center px-6">
             <CardAvatar card={card} accent={accent} isDark={false} shapeClass="rounded-full" />
           </div>
         </div>
@@ -549,34 +545,38 @@ export function RestaurantTemplate({
   );
 
   return (
-    <div className={`min-h-screen px-4 py-8 sm:py-12 ${style.pageBg} ${fontClass}`}>
-      <main className={`mx-auto w-full max-w-lg overflow-hidden rounded-[2rem] ${style.cardShell}`}>
+    <div className={`min-h-screen px-3 py-4 sm:px-4 sm:py-10 ${style.pageBg} ${fontClass}`}>
+      <main className={`mx-auto w-full max-w-md sm:max-w-lg overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] ${style.cardShell}`}>
         <div className="relative">
-          {card.cover_url ? (
-            <img
-              src={card.cover_url}
-              alt={`${card.full_name} restaurant`}
-              className="h-48 w-full object-cover"
-            />
-          ) : (
-            <div
-              style={{
-                background: `linear-gradient(135deg, #1c1917 0%, ${accent}aa 100%)`,
-              }}
-              className="h-40 w-full"
-            />
-          )}
+          <CardCoverBanner
+            coverUrl={card.cover_url}
+            alt={`${card.full_name} restaurant`}
+            imageClassName="h-48 sm:h-52 w-full object-cover"
+            fallbackStyle={{
+              background: `linear-gradient(135deg, #1c1917 0%, ${accent}aa 100%)`,
+            }}
+            fallbackClassName="h-40 sm:h-44 w-full"
+          />
           <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-orange-400/30 bg-stone-950/80 px-3 py-1 text-[11px] font-bold text-orange-200 backdrop-blur-sm">
             <ChefHat className="h-3.5 w-3.5 text-orange-400" />
             Dining & Hospitality
           </div>
-          <div className="-mt-12 flex justify-center px-6">
+          {card.logo_url ? (
+            <div className="absolute right-4 top-4 z-20">
+              <CardLogoImage
+                logoUrl={card.logo_url}
+                alt={card.company || 'Restaurant Logo'}
+                className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl border border-orange-500/30 bg-stone-900/90 object-contain p-1.5 shadow-lg backdrop-blur-md ring-1 ring-orange-400/20"
+              />
+            </div>
+          ) : null}
+          <div className="relative z-10 -mt-12 sm:-mt-14 flex justify-center px-6">
             <CardAvatar
               card={card}
               accent={accent}
               isDark
               shapeClass="rounded-full"
-              ringClass="border-4 border-stone-900 ring-2 ring-orange-500/40"
+              ringClass="border-4 border-stone-900 ring-2 ring-orange-500/40 shadow-2xl"
             />
           </div>
         </div>
@@ -631,41 +631,39 @@ export function FreelancerTemplate({
   );
 
   return (
-    <div className={`min-h-screen px-4 py-8 sm:py-12 ${style.pageBg} ${fontClass}`}>
-      <main className={`mx-auto w-full max-w-lg overflow-hidden rounded-3xl ${style.cardShell}`}>
+    <div className={`min-h-screen px-3 py-4 sm:px-4 sm:py-10 ${style.pageBg} ${fontClass}`}>
+      <main className={`mx-auto w-full max-w-md sm:max-w-lg overflow-hidden rounded-3xl ${style.cardShell}`}>
         <div className="relative">
-          {card.cover_url ? (
-            <img
-              src={card.cover_url}
-              alt={`${card.full_name} cover`}
-              className="h-44 w-full object-cover"
-            />
-          ) : (
-            <div
-              style={{
-                background: `radial-gradient(circle at top right, ${accent}66, #0f172a 70%)`,
-              }}
-              className="h-36 w-full"
-            />
-          )}
+          <CardCoverBanner
+            coverUrl={card.cover_url}
+            alt={`${card.full_name} cover`}
+            imageClassName="h-48 sm:h-52 w-full object-cover"
+            fallbackStyle={{
+              background: `radial-gradient(circle at top right, ${accent}66, #0f172a 70%)`,
+            }}
+            fallbackClassName="h-40 sm:h-44 w-full"
+          />
+          {card.logo_url ? (
+            <div className="absolute left-4 top-4 z-20">
+              <CardLogoImage
+                logoUrl={card.logo_url}
+                alt={card.company || 'Brand Logo'}
+                className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl border border-slate-700 bg-slate-900/90 object-contain p-1.5 shadow-lg backdrop-blur-md ring-1 ring-sky-400/20"
+              />
+            </div>
+          ) : null}
           <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-slate-950/75 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-sky-300 backdrop-blur-sm">
             <Code2 className="h-3.5 w-3.5" />
             Available for Work
           </div>
-          <div className="-mt-12 flex items-end justify-between px-6">
+          <div className="relative z-10 -mt-12 sm:-mt-14 flex items-end justify-between px-6">
             <CardAvatar
               card={card}
               accent={accent}
               isDark
-              ringClass="border-4 border-slate-900"
+              ringClass="border-4 border-slate-900 shadow-2xl ring-1 ring-white/10"
+              shapeClass="rounded-3xl"
             />
-            {card.logo_url ? (
-              <img
-                src={card.logo_url}
-                alt={card.company || 'Brand Logo'}
-                className="h-12 w-12 rounded-xl border border-slate-700 bg-slate-950 object-contain p-1"
-              />
-            ) : null}
           </div>
         </div>
 

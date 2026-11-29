@@ -5,7 +5,7 @@ import {
   type CardFormValues,
 } from '@smartcard/shared';
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Platform, Text, View } from 'react-native';
 
 type PreviewInput = Pick<
@@ -65,6 +65,26 @@ export function CardPreview({ card }: { card: PreviewInput }) {
     .map((p) => p[0]?.toUpperCase() || '')
     .join('');
 
+  const coverUri = card.cover_url?.trim() || '';
+  const avatarUri = card.avatar_url?.trim() || '';
+  const logoUri = card.logo_url?.trim() || '';
+
+  const [coverError, setCoverError] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+  const [logoError, setLogoError] = useState(false);
+
+  useEffect(() => {
+    setCoverError(false);
+  }, [coverUri]);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [avatarUri]);
+
+  useEffect(() => {
+    setLogoError(false);
+  }, [logoUri]);
+
   const isCenteredLayout =
     tpl.layoutVariant === 'executive' ||
     tpl.layoutVariant === 'restaurant' ||
@@ -97,19 +117,63 @@ export function CardPreview({ card }: { card: PreviewInput }) {
       ) : null}
 
       {/* Cover banner */}
-      {card.cover_url ? (
-        <Image
-          key={card.cover_url}
-          source={{ uri: card.cover_url }}
-          style={{ width: '100%', height: 112 }}
-          resizeMode="cover"
-        />
-      ) : (
-        <View style={{ backgroundColor: accent, height: 84, width: '100%' }} className="opacity-90" />
-      )}
+      <View className="relative w-full overflow-hidden">
+        {coverUri && !coverError ? (
+          <Image
+            key={coverUri}
+            source={{ uri: coverUri }}
+            style={{ width: '100%', height: 120, backgroundColor: `${accent}20` }}
+            resizeMode="cover"
+            onError={() => setCoverError(true)}
+          />
+        ) : (
+          <View style={{ backgroundColor: accent, height: 96, width: '100%' }} className="opacity-90" />
+        )}
+        {/* Subtle scrim overlay so the avatar pops crisply */}
+        {coverUri && !coverError ? (
+          <View
+            style={{
+              position: 'absolute',
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: 48,
+              backgroundColor: 'rgba(0,0,0,0.3)',
+            }}
+          />
+        ) : null}
+        {/* Floating company logo on top right of banner */}
+        {logoUri && !logoError ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: 10,
+              right: 12,
+              borderRadius: 14,
+              backgroundColor: 'rgba(255,255,255,0.95)',
+              padding: 4,
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.7)',
+              elevation: 4,
+              shadowColor: '#000',
+              shadowOpacity: 0.15,
+              shadowRadius: 4,
+              shadowOffset: { width: 0, height: 2 },
+            }}
+          >
+            <Image
+              key={logoUri}
+              source={{ uri: logoUri }}
+              style={{ width: 32, height: 32, borderRadius: 10 }}
+              resizeMode="contain"
+              onError={() => setLogoError(true)}
+            />
+          </View>
+        ) : null}
+      </View>
 
-      <View style={{ marginTop: -40, zIndex: 10, elevation: 4 }} className="px-5 pb-5">
-        {/* Avatar + Logo */}
+      <View style={{ marginTop: -40, zIndex: 10, elevation: 5 }} className="px-5 pb-5">
+        {/* Avatar + Template Badge */}
         <View
           className={
             isCenteredLayout
@@ -117,19 +181,25 @@ export function CardPreview({ card }: { card: PreviewInput }) {
               : 'flex-row items-end justify-between'
           }
         >
-          {card.avatar_url ? (
+          {avatarUri && !avatarError ? (
             <Image
-              key={card.avatar_url}
-              source={{ uri: card.avatar_url }}
+              key={avatarUri}
+              source={{ uri: avatarUri }}
               style={{
                 width: 80,
                 height: 80,
-                borderRadius: isCenteredLayout ? 40 : 16,
+                borderRadius: isCenteredLayout ? 40 : 22,
                 borderWidth: 4,
                 borderColor: isDark ? '#18181b' : '#ffffff',
                 backgroundColor: '#e2e8f0',
+                elevation: 6,
+                shadowColor: '#000',
+                shadowOpacity: 0.25,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 4 },
               }}
               resizeMode="cover"
+              onError={() => setAvatarError(true)}
             />
           ) : (
             <View
@@ -137,9 +207,14 @@ export function CardPreview({ card }: { card: PreviewInput }) {
                 backgroundColor: accent,
                 width: 80,
                 height: 80,
-                borderRadius: isCenteredLayout ? 40 : 16,
+                borderRadius: isCenteredLayout ? 40 : 22,
                 borderWidth: 4,
                 borderColor: isDark ? '#18181b' : '#ffffff',
+                elevation: 6,
+                shadowColor: '#000',
+                shadowOpacity: 0.25,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 4 },
               }}
               className="items-center justify-center"
             >
@@ -148,24 +223,13 @@ export function CardPreview({ card }: { card: PreviewInput }) {
           )}
 
           {!isCenteredLayout ? (
-            <View className="flex-row items-center gap-2">
-              {card.logo_url ? (
-                <Image
-                  key={card.logo_url}
-                  source={{ uri: card.logo_url }}
-                  style={{ width: 40, height: 40, borderRadius: 12 }}
-                  className="border border-slate-200 bg-white"
-                  resizeMode="contain"
-                />
-              ) : null}
-              <View
-                style={{ backgroundColor: `${accent}20` }}
-                className="rounded-full px-3 py-1"
-              >
-                <Text style={{ color: accent }} className="text-[11px] font-semibold">
-                  {tpl.name}
-                </Text>
-              </View>
+            <View
+              style={{ backgroundColor: `${accent}20` }}
+              className="rounded-full px-3 py-1"
+            >
+              <Text style={{ color: accent }} className="text-[11px] font-semibold">
+                {tpl.name}
+              </Text>
             </View>
           ) : null}
         </View>
