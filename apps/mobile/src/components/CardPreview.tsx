@@ -433,6 +433,45 @@ export function CardPreview({ card }: { card: PreviewInput }) {
           </View>
         ) : null}
 
+        {/* Small Location Map Card */}
+        {sections.map && (card.google_maps_url || card.address) ? (
+          <View className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            <View className="flex-row items-center justify-between px-3 py-2.5 bg-white/90">
+              <View className="flex-row items-center flex-1 mr-2">
+                <View
+                  style={{ backgroundColor: `${accent}18` }}
+                  className="h-8 w-8 rounded-xl items-center justify-center mr-2.5"
+                >
+                  <Ionicons name="map" size={16} color={accent} />
+                </View>
+                <View className="flex-1">
+                  <Text
+                    style={{ color: tpl.previewText }}
+                    className="text-xs font-bold"
+                  >
+                    Location Map
+                  </Text>
+                  <Text
+                    className="text-[10px] text-slate-500"
+                    numberOfLines={1}
+                  >
+                    {card.address || card.google_maps_url}
+                  </Text>
+                </View>
+              </View>
+              <View
+                style={{ backgroundColor: `${accent}15` }}
+                className="rounded-full px-2.5 py-1 flex-row items-center"
+              >
+                <Ionicons name="navigate" size={10} color={accent} />
+                <Text style={{ color: accent }} className="ml-1 text-[10px] font-bold">
+                  Directions
+                </Text>
+              </View>
+            </View>
+          </View>
+        ) : null}
+
         {/* Social Media Icons */}
         {sections.social && socialPills.length > 0 ? (
           <View className="mt-4 flex-row flex-wrap gap-2">

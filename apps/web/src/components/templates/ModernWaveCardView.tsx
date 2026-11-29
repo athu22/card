@@ -7,6 +7,7 @@ import {
   buildWhatsAppShareUrl,
   normalizeUrl,
   resolveCardGalleryUrls,
+  resolveGoogleMapsEmbedUrl,
   type BusinessCard,
 } from '@smartcard/shared';
 import {
@@ -134,6 +135,16 @@ export function ModernWaveCardView({
   const galleryScrollRef = useRef<HTMLDivElement | null>(null);
 
   const galleryUrls = resolveCardGalleryUrls(card);
+  const showMapSection = card.visible_sections?.map !== false;
+  const mapEmbedUrl = showMapSection
+    ? resolveGoogleMapsEmbedUrl(card.google_maps_url, card.address)
+    : null;
+  const mapExternalUrl =
+    showMapSection && (card.google_maps_url || card.address)
+      ? card.google_maps_url
+        ? normalizeUrl(card.google_maps_url)
+        : `https://maps.google.com/?q=${encodeURIComponent(card.address || '')}`
+      : null;
 
   const scrollToGalleryIndex = (index: number) => {
     const container = galleryScrollRef.current;
@@ -715,6 +726,65 @@ export function ModernWaveCardView({
               </p>
             </div>
           </div>
+
+          {/* 3.5 Small Interactive Location Map */}
+          {mapExternalUrl ? (
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <MapPin className="h-4 w-4 shrink-0" style={{ color: theme.accentColor }} />
+                  <h3 className="text-xs font-black tracking-tight text-slate-900 truncate">
+                    {card.address ? `Location • ${card.address}` : 'Location Map'}
+                  </h3>
+                </div>
+                <a
+                  href={mapExternalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 text-[11px] font-bold flex items-center gap-0.5 hover:underline"
+                  style={{ color: theme.accentColor }}
+                >
+                  <span>Directions</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+
+              <div className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white/95 shadow-xs">
+                {mapEmbedUrl ? (
+                  <iframe
+                    title={`${card.company || card.full_name} location map`}
+                    src={mapEmbedUrl}
+                    className="h-36 sm:h-40 w-full border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
+                ) : (
+                  <a
+                    href={mapExternalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between p-3.5 bg-gradient-to-r from-slate-50 to-blue-50/50 hover:bg-slate-100/70 transition"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        style={{ backgroundColor: `${theme.accentColor}15`, color: theme.accentColor }}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                      >
+                        <MapPin className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900">View on Google Maps</p>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {card.address || card.google_maps_url}
+                        </p>
+                      </div>
+                    </div>
+                    <ExternalLink className="h-4 w-4 shrink-0 text-slate-400" />
+                  </a>
+                )}
+              </div>
+            </div>
+          ) : null}
 
           {/* 4. Connect With Us Social Media Dock */}
           {socialItems.length > 0 ? (

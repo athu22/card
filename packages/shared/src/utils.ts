@@ -372,3 +372,48 @@ export function resolveCardGalleryUrls(card: {
   }
   return [];
 }
+
+export function resolveGoogleMapsEmbedUrl(
+  googleMapsUrl: string | null | undefined,
+  address: string | null | undefined
+): string | null {
+  const rawUrl = googleMapsUrl?.trim() || '';
+  const rawAddress = address?.trim() || '';
+
+  if (rawUrl) {
+    if (rawUrl.includes('output=embed') || rawUrl.includes('/maps/embed')) {
+      return rawUrl;
+    }
+
+    // Extract @lat,lng from standard Google Maps URLs
+    const coordMatch = rawUrl.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+    if (coordMatch) {
+      return `https://maps.google.com/maps?q=${coordMatch[1]},${coordMatch[2]}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+    }
+
+    try {
+      const parsed = new URL(normalizeUrl(rawUrl));
+      const qParam = parsed.searchParams.get('q') || parsed.searchParams.get('query');
+      if (qParam) {
+        return `https://maps.google.com/maps?q=${encodeURIComponent(qParam)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      }
+      const llParam = parsed.searchParams.get('ll');
+      if (llParam) {
+        return `https://maps.google.com/maps?q=${encodeURIComponent(llParam)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      }
+      const placeMatch = parsed.pathname.match(/\/place\/([^/]+)/);
+      if (placeMatch?.[1]) {
+        const placeName = decodeURIComponent(placeMatch[1].replace(/\+/g, ' '));
+        return `https://maps.google.com/maps?q=${encodeURIComponent(placeName)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      }
+    } catch {
+      // Ignore malformed URL and fall back to address
+    }
+  }
+
+  if (rawAddress) {
+    return `https://maps.google.com/maps?q=${encodeURIComponent(rawAddress)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+  }
+
+  return null;
+}
