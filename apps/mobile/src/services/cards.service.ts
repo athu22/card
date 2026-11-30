@@ -468,7 +468,10 @@ export function decodeBase64ToUint8Array(base64: string): Uint8Array {
 
 export function detectImageFormat(
   bytes: Uint8Array
-): { mime: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif'; ext: string } | null {
+): {
+  mime: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif' | 'image/heic' | 'image/heif';
+  ext: string;
+} | null {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return { mime: 'image/jpeg', ext: 'jpg' };
   }
@@ -502,6 +505,22 @@ export function detectImageFormat(
     bytes[11] === 0x50
   ) {
     return { mime: 'image/webp', ext: 'webp' };
+  }
+  // ISO BMFF / Apple HEIC & HEIF (ftypheic, ftypheix, ftyphevc, ftypmif1, ftypmsf1)
+  if (
+    bytes.length >= 12 &&
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  ) {
+    const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+    if (brand === 'heic' || brand === 'heix' || brand === 'hevc' || brand === 'hevx') {
+      return { mime: 'image/heic', ext: 'heic' };
+    }
+    if (brand === 'mif1' || brand === 'msf1') {
+      return { mime: 'image/heif', ext: 'heif' };
+    }
   }
   return null;
 }

@@ -127,6 +127,9 @@ export function CardForm({
       allowsEditing: true,
       aspect: kind === 'cover' ? [16, 9] : [1, 1],
       quality: 0.65,
+      exif: false,
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
       base64: false,
     });
 
@@ -217,6 +220,9 @@ export function CardForm({
       allowsMultipleSelection: true,
       selectionLimit: remaining,
       quality: 0.65,
+      exif: false,
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
       base64: false,
     });
 
@@ -297,6 +303,9 @@ export function CardForm({
       allowsEditing: true,
       aspect: [4, 3],
       quality: 0.65,
+      exif: false,
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
       base64: false,
     });
     if (result.canceled || !result.assets[0]) return;

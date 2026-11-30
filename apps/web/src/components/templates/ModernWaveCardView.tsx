@@ -70,31 +70,35 @@ function MarqueeGalleryRow({
     const el = scrollRef.current;
     if (!el || items.length === 0) return;
 
-    // Initialize right-scrolling rows in the middle so they can scroll backward seamlessly
-    if (direction === 'right') {
-      const half = el.scrollWidth / 2;
-      if (half > 0) el.scrollLeft = half;
-    }
-
     let rafId = 0;
-    const speed = 0.65;
+    const speed = 0.75;
+    let floatPos = direction === 'right' ? el.scrollWidth / 2 : el.scrollLeft;
+    if (direction === 'right' && floatPos > 0) {
+      el.scrollLeft = floatPos;
+    }
 
     const tick = () => {
       const node = scrollRef.current;
-      if (node && !pausedRef.current) {
+      if (node) {
         const half = node.scrollWidth / 2;
-        if (half > 0) {
+        if (pausedRef.current) {
+          floatPos = node.scrollLeft;
+        } else if (half > 0) {
+          if (Math.abs(node.scrollLeft - floatPos) > 2) {
+            floatPos = node.scrollLeft;
+          }
           if (direction === 'left') {
-            node.scrollLeft += speed;
-            if (node.scrollLeft >= half) {
-              node.scrollLeft -= half;
+            floatPos += speed;
+            if (floatPos >= half) {
+              floatPos -= half;
             }
           } else {
-            node.scrollLeft -= speed;
-            if (node.scrollLeft <= 1) {
-              node.scrollLeft += half;
+            if (floatPos <= 1) {
+              floatPos += half;
             }
+            floatPos -= speed;
           }
+          node.scrollLeft = floatPos;
         }
       }
       rafId = requestAnimationFrame(tick);
