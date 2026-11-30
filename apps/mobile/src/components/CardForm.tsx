@@ -74,7 +74,7 @@ export function CardForm({
   const [uploadingKind, setUploadingKind] = useState<'avatar' | 'logo' | 'cover' | null>(
     null
   );
-  const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [uploadingGalleryRow, setUploadingGalleryRow] = useState<0 | 1 | 2 | null>(null);
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [productName, setProductName] = useState('');
@@ -168,10 +168,40 @@ export function CardForm({
     setImageErrors((prev) => ({ ...prev, [kind]: false }));
   };
 
-  const handlePickGalleryImages = async () => {
-    const currentGallery = values.gallery_urls || [];
-    if (currentGallery.length >= 12) {
-      Alert.alert('Limit Reached', 'You can add up to 12 gallery photos.');
+  const getGalleryRows = (v: CardFormValues): [string[], string[], string[]] => {
+    const raw = v.social_links?.gallery_rows;
+    if (Array.isArray(raw)) {
+      return [
+        Array.isArray(raw[0]) ? raw[0].filter(Boolean) : [],
+        Array.isArray(raw[1]) ? raw[1].filter(Boolean) : [],
+        Array.isArray(raw[2]) ? raw[2].filter(Boolean) : [],
+      ];
+    }
+    return [v.gallery_urls || [], [], []];
+  };
+
+  const applyGalleryRows = (nextRows: [string[], string[], string[]]) => {
+    const flattened: string[] = [];
+    for (const row of nextRows) {
+      for (const u of row) {
+        if (u && !flattened.includes(u)) flattened.push(u);
+      }
+    }
+    setValues((prev) => ({
+      ...prev,
+      gallery_urls: flattened.slice(0, 36),
+      social_links: {
+        ...(prev.social_links || {}),
+        gallery_rows: nextRows,
+      },
+    }));
+  };
+
+  const handlePickGalleryImages = async (rowIndex: 0 | 1 | 2) => {
+    const currentRows = getGalleryRows(values);
+    const currentRow = currentRows[rowIndex];
+    if (currentRow.length >= 12) {
+      Alert.alert('Limit Reached', `You can add up to 12 photos in Gallery Row ${rowIndex + 1}.`);
       return;
     }
 
@@ -181,7 +211,7 @@ export function CardForm({
       return;
     }
 
-    const remaining = 12 - currentGallery.length;
+    const remaining = 12 - currentRow.length;
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsMultipleSelection: true,
@@ -192,7 +222,7 @@ export function CardForm({
 
     if (result.canceled || !result.assets || result.assets.length === 0) return;
 
-    setUploadingGallery(true);
+    setUploadingGalleryRow(rowIndex);
     try {
       const selectedAssets = result.assets.slice(0, remaining);
       const uploadedUrls = await Promise.all(
@@ -207,7 +237,13 @@ export function CardForm({
         )
       );
       if (uploadedUrls.length > 0) {
-        updateField('gallery_urls', [...currentGallery, ...uploadedUrls]);
+        const nextRows: [string[], string[], string[]] = [
+          [...currentRows[0]],
+          [...currentRows[1]],
+          [...currentRows[2]],
+        ];
+        nextRows[rowIndex] = [...currentRow, ...uploadedUrls];
+        applyGalleryRows(nextRows);
       }
     } catch (err) {
       Alert.alert(
@@ -215,16 +251,19 @@ export function CardForm({
         err instanceof Error ? err.message : 'Unable to upload gallery image'
       );
     } finally {
-      setUploadingGallery(false);
+      setUploadingGalleryRow(null);
     }
   };
 
-  const handleRemoveGalleryImage = (index: number) => {
-    const currentGallery = values.gallery_urls || [];
-    updateField(
-      'gallery_urls',
-      currentGallery.filter((_, i) => i !== index)
-    );
+  const handleRemoveGalleryImage = (rowIndex: 0 | 1 | 2, index: number) => {
+    const currentRows = getGalleryRows(values);
+    const nextRows: [string[], string[], string[]] = [
+      [...currentRows[0]],
+      [...currentRows[1]],
+      [...currentRows[2]],
+    ];
+    nextRows[rowIndex] = currentRows[rowIndex].filter((_, i) => i !== index);
+    applyGalleryRows(nextRows);
   };
 
   const openAddProduct = () => {
@@ -679,60 +718,95 @@ export function CardForm({
           ) : null}
         </View>
 
-        {/* Photo Gallery Slider Upload */}
+        {/* Photo Gallery 3-Row Slider Upload */}
         <View className="mt-5">
-          <View className="mb-1.5 flex-row items-center justify-between">
+          <View className="mb-2">
             <Text className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-              Photo Gallery Slider ({(values.gallery_urls || []).length}/12)
+              Photo Gallery (3 Separate Rows)
+            </Text>
+            <Text className="text-[11px] text-slate-500">
+              Upload different photos for each scrolling gallery row
             </Text>
           </View>
-          <Pressable
-            onPress={handlePickGalleryImages}
-            disabled={uploadingGallery}
-            className="flex-row items-center rounded-2xl border border-dashed border-violet-300 bg-violet-50/40 p-3.5"
-          >
-            <View className="h-12 w-12 items-center justify-center rounded-xl bg-violet-100">
-              {uploadingGallery ? (
-                <ActivityIndicator size="small" color="#7c3aed" />
-              ) : (
-                <Ionicons name="images-outline" size={22} color="#7c3aed" />
-              )}
-            </View>
-            <View className="ml-3.5 flex-1">
-              <Text className="text-sm font-bold text-slate-900">
-                {uploadingGallery ? 'Uploading Gallery Photos...' : 'Add Gallery Photos'}
-              </Text>
-              <Text className="text-xs text-slate-500">
-                Showcase products, office, or portfolio in a scrollable slider
-              </Text>
-            </View>
-            <Ionicons name="add-circle-outline" size={22} color="#7c3aed" />
-          </Pressable>
 
-          {(values.gallery_urls || []).length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              className="mt-3"
-              contentContainerStyle={{ gap: 10 }}
-            >
-              {(values.gallery_urls || []).map((uri, idx) => (
-                <View key={`${uri}-${idx}`} className="relative">
-                  <Image
-                    source={{ uri }}
-                    className="h-20 w-28 rounded-xl border border-slate-200 bg-slate-100"
-                    resizeMode="cover"
-                  />
-                  <Pressable
-                    onPress={() => handleRemoveGalleryImage(idx)}
-                    className="absolute -right-1.5 -top-1.5 h-6 w-6 items-center justify-center rounded-full bg-red-500 shadow-sm"
-                  >
-                    <Ionicons name="close" size={14} color="#ffffff" />
-                  </Pressable>
+          {(
+            [
+              { index: 0 as const, label: 'Gallery Row 1', hint: 'Scrolls Left ←' },
+              { index: 1 as const, label: 'Gallery Row 2', hint: 'Scrolls Right →' },
+              { index: 2 as const, label: 'Gallery Row 3', hint: 'Scrolls Left ←' },
+            ] as const
+          ).map((rowMeta) => {
+            const rowUrls = getGalleryRows(values)[rowMeta.index];
+            const isUploading = uploadingGalleryRow === rowMeta.index;
+            return (
+              <View
+                key={rowMeta.index}
+                className="mb-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3"
+              >
+                <View className="mb-2 flex-row items-center justify-between">
+                  <View className="flex-row items-center gap-2">
+                    <Text className="text-xs font-bold text-slate-800">{rowMeta.label}</Text>
+                    <View className="rounded-full bg-violet-100 px-2 py-0.5">
+                      <Text className="text-[10px] font-semibold text-violet-700">
+                        {rowMeta.hint}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text className="text-[11px] font-semibold text-slate-500">
+                    {rowUrls.length}/12
+                  </Text>
                 </View>
-              ))}
-            </ScrollView>
-          ) : null}
+
+                <Pressable
+                  onPress={() => handlePickGalleryImages(rowMeta.index)}
+                  disabled={uploadingGalleryRow !== null}
+                  className="flex-row items-center rounded-xl border border-dashed border-violet-300 bg-violet-50/50 p-2.5"
+                >
+                  <View className="h-9 w-9 items-center justify-center rounded-lg bg-violet-100">
+                    {isUploading ? (
+                      <ActivityIndicator size="small" color="#7c3aed" />
+                    ) : (
+                      <Ionicons name="images-outline" size={18} color="#7c3aed" />
+                    )}
+                  </View>
+                  <View className="ml-2.5 flex-1">
+                    <Text className="text-xs font-bold text-slate-900">
+                      {isUploading ? 'Uploading Photos...' : `Add ${rowMeta.label} Photos`}
+                    </Text>
+                    <Text className="text-[11px] text-slate-500">
+                      Select one or multiple photos
+                    </Text>
+                  </View>
+                  <Ionicons name="add-circle-outline" size={20} color="#7c3aed" />
+                </Pressable>
+
+                {rowUrls.length > 0 ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    className="mt-2.5"
+                    contentContainerStyle={{ gap: 8 }}
+                  >
+                    {rowUrls.map((uri, idx) => (
+                      <View key={`${uri}-${idx}`} className="relative">
+                        <Image
+                          source={{ uri }}
+                          className="h-16 w-24 rounded-xl border border-slate-200 bg-slate-100"
+                          resizeMode="cover"
+                        />
+                        <Pressable
+                          onPress={() => handleRemoveGalleryImage(rowMeta.index, idx)}
+                          className="absolute -right-1.5 -top-1.5 h-5 w-5 items-center justify-center rounded-full bg-red-500 shadow-sm"
+                        >
+                          <Ionicons name="close" size={12} color="#ffffff" />
+                        </Pressable>
+                      </View>
+                    ))}
+                  </ScrollView>
+                ) : null}
+              </View>
+            );
+          })}
         </View>
       </SectionCard>
 
@@ -992,7 +1066,7 @@ export function CardForm({
           title="Save Changes & Update Live Website"
           variant="primary"
           loading={submitting}
-          disabled={Boolean(uploadingKind) || uploadingGallery || uploadingProductPhoto}
+          disabled={Boolean(uploadingKind) || uploadingGalleryRow !== null || uploadingProductPhoto}
           icon={<Ionicons name="checkmark-circle-outline" size={18} color="#ffffff" />}
           onPress={() => onSubmit(values, false)}
         />

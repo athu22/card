@@ -26,6 +26,16 @@ export interface VisibleSections {
   map: boolean;
   inquiry: boolean;
   communities?: boolean;
+  reviews?: boolean;
+}
+
+export interface CardReview {
+  id: string;
+  card_id: string;
+  reviewer_name: string;
+  rating: number;
+  comment: string;
+  created_at: string;
 }
 
 export interface CommunityMembership {
@@ -91,6 +101,7 @@ export interface SocialLinks {
   calendly?: string;
   customLabel?: string;
   customUrl?: string;
+  gallery_rows?: string[][];
 }
 
 export interface Profile {
@@ -152,6 +163,7 @@ export interface BusinessCard {
   communities_title?: string | null;
   communities_layout?: CommunityLayoutOption;
   communities?: PublicCommunityMembership[];
+  reviews?: CardReview[];
   enquiry_success_message?: string | null;
 
   // Analytics & Admin

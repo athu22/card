@@ -6,10 +6,12 @@ import {
   buildVCardContent,
   buildWhatsAppShareUrl,
   normalizeUrl,
+  resolveCardGalleryRows,
   resolveCardGalleryUrls,
   resolveCardProducts,
   resolveGoogleMapsEmbedUrl,
   type BusinessCard,
+  type CardReview,
 } from '@smartcard/shared';
 import {
   BarChart3,
@@ -33,6 +35,7 @@ import {
   Share2,
   ShoppingBag,
   Smartphone,
+  Star,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -236,7 +239,21 @@ export function ModernWaveCardView({
   const [showInquiryModal, setShowInquiryModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [reviews, setReviews] = useState<CardReview[]>(() => card.reviews || []);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewHoverRating, setReviewHoverRating] = useState(0);
+  const [reviewName, setReviewName] = useState('');
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewFeedback, setReviewFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const galleryUrls = resolveCardGalleryUrls(card);
+  const galleryRows = resolveCardGalleryRows(card);
+  const hasDedicatedGalleryRows =
+    Array.isArray(card.social_links?.gallery_rows) &&
+    card.social_links.gallery_rows.some((r) => Array.isArray(r) && r.length > 0);
   const productsList = resolveCardProducts(card);
   const inquiryFormRef = useRef<HTMLDivElement | null>(null);
   const showMapSection = card.visible_sections?.map !== false;
@@ -249,6 +266,19 @@ export function ModernWaveCardView({
         ? normalizeUrl(card.google_maps_url)
         : `https://maps.google.com/?q=${encodeURIComponent(card.address || '')}`
       : null;
+
+  const buildGalleryRowFromUrls = (urls: string[]) => {
+    if (urls.length === 0) return [] as Array<{ url: string; originalIndex: number }>;
+    const mapped = urls.map((url) => {
+      const idx = galleryUrls.indexOf(url);
+      return { url, originalIndex: idx >= 0 ? idx : 0 };
+    });
+    const base = [...mapped];
+    while (base.length < 4) {
+      base.push(...mapped);
+    }
+    return [...base, ...base];
+  };
 
   const buildGalleryRow = (offset: number) => {
     if (galleryUrls.length === 0) return [] as Array<{ url: string; originalIndex: number }>;
@@ -375,6 +405,73 @@ export function ModernWaveCardView({
       setLeadFeedback('Network error. Please try again.');
     } finally {
       setLeadSubmitting(false);
+    }
+  };
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (reviewRating < 1 || reviewRating > 5) {
+      setReviewFeedback({ type: 'error', text: 'Please select a star rating (1–5).' });
+      return;
+    }
+    if (reviewName.trim().length < 2) {
+      setReviewFeedback({ type: 'error', text: 'Please enter your name (min 2 characters).' });
+      return;
+    }
+    if (reviewComment.trim().length < 3) {
+      setReviewFeedback({ type: 'error', text: 'Please write your feedback (min 3 characters).' });
+      return;
+    }
+
+    if (previewMode) {
+      const previewReview: CardReview = {
+        id: `preview-${Date.now()}`,
+        card_id: card.id,
+        reviewer_name: reviewName.trim(),
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+        created_at: new Date().toISOString(),
+      };
+      setReviews((prev) => [previewReview, ...prev]);
+      setReviewRating(0);
+      setReviewName('');
+      setReviewComment('');
+      setReviewFeedback({ type: 'success', text: 'Preview Mode: Thank you for your feedback!' });
+      return;
+    }
+
+    if (!card.slug) return;
+    setReviewSubmitting(true);
+    setReviewFeedback(null);
+    try {
+      const res = await fetch(`/api/public/${encodeURIComponent(card.slug)}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reviewer_name: reviewName.trim(),
+          rating: reviewRating,
+          comment: reviewComment.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setReviewFeedback({
+          type: 'error',
+          text: json.error || 'Could not submit feedback.',
+        });
+        return;
+      }
+      if (json.review) {
+        setReviews((prev) => [json.review as CardReview, ...prev]);
+      }
+      setReviewRating(0);
+      setReviewName('');
+      setReviewComment('');
+      setReviewFeedback({ type: 'success', text: 'Thank you! Your review has been submitted.' });
+    } catch {
+      setReviewFeedback({ type: 'error', text: 'Network error. Please try again.' });
+    } finally {
+      setReviewSubmitting(false);
     }
   };
 
@@ -723,19 +820,29 @@ export function ModernWaveCardView({
                 <div className="space-y-2.5 overflow-hidden">
                   {(
                     [
-                      { dir: 'left' as const, offset: 0 },
-                      { dir: 'right' as const, offset: 1 },
-                      { dir: 'left' as const, offset: 2 % galleryUrls.length },
+                      { dir: 'left' as const, offset: 0, rowUrls: galleryRows[0] },
+                      { dir: 'right' as const, offset: 1, rowUrls: galleryRows[1] },
+                      {
+                        dir: 'left' as const,
+                        offset: 2 % galleryUrls.length,
+                        rowUrls: galleryRows[2],
+                      },
                     ] as const
-                  ).map((row, rowIdx) => (
-                    <MarqueeGalleryRow
-                      key={`gallery-row-${rowIdx}`}
-                      items={buildGalleryRow(row.offset)}
-                      direction={row.dir}
-                      altPrefix={card.company || card.full_name}
-                      onOpenLightbox={(index) => setLightboxIndex(index)}
-                    />
-                  ))}
+                  )
+                    .filter((row) => !hasDedicatedGalleryRows || row.rowUrls.length > 0)
+                    .map((row, rowIdx) => (
+                      <MarqueeGalleryRow
+                        key={`gallery-row-${rowIdx}`}
+                        items={
+                          hasDedicatedGalleryRows
+                            ? buildGalleryRowFromUrls(row.rowUrls)
+                            : buildGalleryRow(row.offset)
+                        }
+                        direction={row.dir}
+                        altPrefix={card.company || card.full_name}
+                        onOpenLightbox={(index) => setLightboxIndex(index)}
+                      />
+                    ))}
                 </div>
               )}
             </div>
@@ -982,6 +1089,141 @@ export function ModernWaveCardView({
               </form>
             ) : null}
           </div>
+
+          {/* 5.5 Customer Reviews & Give Feedback */}
+          {card.visible_sections?.reviews !== false ? (
+            <div className="mt-2 space-y-3">
+              <div className="text-center space-y-1">
+                <h3 className="text-sm font-extrabold text-slate-900">Reviews</h3>
+                {reviews.length > 0 ? (
+                  <p className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
+                    <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                    <span>
+                      {(
+                        reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) /
+                        reviews.length
+                      ).toFixed(1)}
+                    </span>
+                    <span className="text-amber-600/80">
+                      • {reviews.length} {reviews.length === 1 ? 'Review' : 'Reviews'}
+                    </span>
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 p-5 shadow-md text-white">
+                <form onSubmit={handleSubmitReview} className="space-y-3 text-center">
+                  <h4 className="text-sm font-extrabold tracking-tight text-white">
+                    Give Feedback
+                  </h4>
+
+                  <div
+                    className="flex items-center justify-center gap-1.5"
+                    onMouseLeave={() => setReviewHoverRating(0)}
+                  >
+                    {[1, 2, 3, 4, 5].map((star) => {
+                      const active = star <= (reviewHoverRating || reviewRating);
+                      return (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setReviewRating(star)}
+                          onMouseEnter={() => setReviewHoverRating(star)}
+                          aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
+                          className="p-0.5 transition-transform hover:scale-110 active:scale-95"
+                        >
+                          <Star
+                            className={`h-6 w-6 transition-colors ${
+                              active
+                                ? 'fill-amber-300 text-amber-300 drop-shadow-xs'
+                                : 'fill-white/25 text-white/35'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <input
+                    type="text"
+                    required
+                    placeholder="Name"
+                    value={reviewName}
+                    onChange={(e) => setReviewName(e.target.value)}
+                    className="w-full rounded-xl bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 shadow-xs focus:outline-none focus:ring-2 focus:ring-white/60"
+                  />
+
+                  <textarea
+                    rows={3}
+                    required
+                    placeholder="Write your feedback..."
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    className="w-full rounded-xl bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 shadow-xs focus:outline-none focus:ring-2 focus:ring-white/60"
+                  />
+
+                  {reviewFeedback ? (
+                    <p
+                      className={`rounded-xl px-3 py-2 text-xs font-semibold ${
+                        reviewFeedback.type === 'success'
+                          ? 'bg-emerald-500/25 border border-emerald-200/40 text-white'
+                          : 'bg-rose-500/30 border border-rose-200/40 text-white'
+                      }`}
+                    >
+                      {reviewFeedback.text}
+                    </p>
+                  ) : null}
+
+                  <button
+                    type="submit"
+                    disabled={reviewSubmitting}
+                    className="inline-flex items-center justify-center rounded-xl border border-white/35 bg-white/15 px-6 py-2.5 text-xs font-bold text-white shadow-sm backdrop-blur-xs transition hover:bg-white/25 disabled:opacity-60 active:scale-[0.98]"
+                  >
+                    {reviewSubmitting ? 'Submitting...' : 'Submit Feedback'}
+                  </button>
+                </form>
+              </div>
+
+              {reviews.length > 0 ? (
+                <div className="space-y-2.5">
+                  {reviews.map((rev) => (
+                    <div
+                      key={rev.id}
+                      className="rounded-2xl border border-slate-100 bg-white/95 p-3.5 shadow-xs space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-slate-900 truncate">
+                          {rev.reviewer_name}
+                        </span>
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              className={`h-3.5 w-3.5 ${
+                                star <= rev.rating
+                                  ? 'fill-amber-400 text-amber-400'
+                                  : 'fill-slate-200 text-slate-200'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                        {rev.comment}
+                      </p>
+                      <p className="text-[10px] font-medium text-slate-400">
+                        {new Date(rev.created_at).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           {/* 6. Large QR Code Scanner at the Bottom */}
           <div className="mt-2 rounded-3xl border border-slate-100 bg-white/95 p-5 shadow-sm flex flex-col items-center justify-center text-center">

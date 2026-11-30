@@ -59,6 +59,7 @@ export const socialLinksSchema = z.object({
   calendly: optionalUrlSchema,
   customLabel: z.string().trim().max(40).optional().or(z.literal('')),
   customUrl: optionalUrlSchema,
+  gallery_rows: z.array(z.array(remoteImageUrlSchema).max(12)).max(3).optional(),
 });
 
 export const visibleSectionsSchema = z
@@ -70,6 +71,7 @@ export const visibleSectionsSchema = z
     map: z.boolean().default(true),
     inquiry: z.boolean().default(true),
     communities: z.boolean().default(true),
+    reviews: z.boolean().default(true),
   })
   .default(DEFAULT_VISIBLE_SECTIONS);
 
@@ -108,7 +110,7 @@ export const cardInputSchema = z.object({
   avatar_url: optionalRemoteImageUrlSchema,
   cover_url: optionalRemoteImageUrlSchema,
   logo_url: optionalRemoteImageUrlSchema,
-  gallery_urls: z.array(remoteImageUrlSchema).max(12).default([]),
+  gallery_urls: z.array(remoteImageUrlSchema).max(36).default([]),
   accent_color: z
     .string()
     .trim()
@@ -242,6 +244,24 @@ export const cardLeadInputSchema = z.object({
 export const leadUpdateSchema = z.object({
   status: z.enum(['new', 'contacted', 'converted', 'lost']).optional(),
   internal_notes: z.string().trim().max(1000).optional().nullable(),
+});
+
+export const cardReviewInputSchema = z.object({
+  reviewer_name: z
+    .string()
+    .trim()
+    .min(2, 'Name is required (min 2 characters)')
+    .max(80, 'Name must be 80 characters or less'),
+  rating: z
+    .number()
+    .int()
+    .min(1, 'Please select a star rating')
+    .max(5, 'Rating must be between 1 and 5'),
+  comment: z
+    .string()
+    .trim()
+    .min(3, 'Please write your feedback (min 3 characters)')
+    .max(600, 'Feedback must be 600 characters or less'),
 });
 
 export const catalogueItemSchema = z

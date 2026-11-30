@@ -5,6 +5,7 @@ import {
   resolveGoogleMapsEmbedUrl,
   sanitizePublicCommunities,
   type BusinessCard,
+  type CardReview,
   type CardStatus,
   type PublicCommunityMembership,
 } from '@smartcard/shared';
@@ -82,7 +83,7 @@ async function attachPublicCommunities(
 ): Promise<BusinessCard> {
   const mapEmbedPromise = resolveCardMapEmbedUrl(card.google_maps_url, card.address);
   try {
-    const [{ data, error }, mapEmbedUrl] = await Promise.all([
+    const [{ data, error }, reviewsRes, mapEmbedUrl] = await Promise.all([
       client
         .from('card_communities')
         .select(
@@ -92,18 +93,30 @@ async function attachPublicCommunities(
         .eq('is_visible', true)
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: true }),
+      client
+        .from('card_reviews')
+        .select('id, card_id, reviewer_name, rating, comment, created_at')
+        .eq('card_id', card.id)
+        .eq('is_visible', true)
+        .order('created_at', { ascending: false })
+        .limit(50),
       mapEmbedPromise,
     ]);
 
+    const reviews: CardReview[] =
+      !reviewsRes.error && Array.isArray(reviewsRes.data)
+        ? (reviewsRes.data as CardReview[])
+        : [];
+
     if (error || !data) {
-      return { ...card, communities: [], map_embed_url: mapEmbedUrl };
+      return { ...card, communities: [], reviews, map_embed_url: mapEmbedUrl };
     }
 
     const sanitized: PublicCommunityMembership[] = sanitizePublicCommunities(data);
-    return { ...card, communities: sanitized, map_embed_url: mapEmbedUrl };
+    return { ...card, communities: sanitized, reviews, map_embed_url: mapEmbedUrl };
   } catch {
     const mapEmbedUrl = await mapEmbedPromise;
-    return { ...card, communities: [], map_embed_url: mapEmbedUrl };
+    return { ...card, communities: [], reviews: [], map_embed_url: mapEmbedUrl };
   }
 }
 

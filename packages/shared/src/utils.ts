@@ -369,10 +369,51 @@ export function createSampleBusinessCard(
   };
 }
 
+export function resolveCardGalleryRows(card: {
+  gallery_urls?: string[] | null;
+  social_links?: unknown;
+}): [string[], string[], string[]] {
+  const rawRows = (card.social_links as { gallery_rows?: unknown } | null | undefined)
+    ?.gallery_rows;
+
+  if (Array.isArray(rawRows)) {
+    const cleanRow = (row: unknown): string[] =>
+      Array.isArray(row)
+        ? row.filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+        : [];
+    const r0 = cleanRow(rawRows[0]);
+    const r1 = cleanRow(rawRows[1]);
+    const r2 = cleanRow(rawRows[2]);
+    if (r0.length > 0 || r1.length > 0 || r2.length > 0) {
+      return [r0, r1, r2];
+    }
+  }
+
+  const legacy = resolveCardGalleryUrls(card);
+  if (legacy.length === 0) return [[], [], []];
+  return [legacy, [], []];
+}
+
 export function resolveCardGalleryUrls(card: {
   gallery_urls?: string[] | null;
   social_links?: unknown;
 }): string[] {
+  const rawRows = (card.social_links as { gallery_rows?: unknown } | null | undefined)
+    ?.gallery_rows;
+  if (Array.isArray(rawRows)) {
+    const flattened: string[] = [];
+    for (const row of rawRows.slice(0, 3)) {
+      if (Array.isArray(row)) {
+        for (const u of row) {
+          if (typeof u === 'string' && u.trim().length > 0 && !flattened.includes(u)) {
+            flattened.push(u);
+          }
+        }
+      }
+    }
+    if (flattened.length > 0) return flattened;
+  }
+
   if (Array.isArray(card.gallery_urls) && card.gallery_urls.length > 0) {
     return card.gallery_urls.filter((u) => typeof u === 'string' && u.trim().length > 0);
   }
