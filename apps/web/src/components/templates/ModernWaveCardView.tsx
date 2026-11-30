@@ -40,6 +40,109 @@ import { QRCodeCanvas } from 'qrcode.react';
 import React, { useEffect, useRef, useState } from 'react';
 import { CommunitiesSection } from './CommunitiesSection';
 
+function MarqueeGalleryRow({
+  items,
+  direction,
+  altPrefix,
+  onOpenLightbox,
+}: {
+  items: Array<{ url: string; originalIndex: number }>;
+  direction: 'left' | 'right';
+  altPrefix: string;
+  onOpenLightbox: (index: number) => void;
+}) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const pausedRef = useRef(false);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const pauseTemporarily = (delayMs = 1500) => {
+    pausedRef.current = true;
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = setTimeout(() => {
+      pausedRef.current = false;
+    }, delayMs);
+  };
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || items.length === 0) return;
+
+    // Initialize right-scrolling rows in the middle so they can scroll backward seamlessly
+    if (direction === 'right') {
+      const half = el.scrollWidth / 2;
+      if (half > 0) el.scrollLeft = half;
+    }
+
+    let rafId = 0;
+    const speed = 0.65;
+
+    const tick = () => {
+      const node = scrollRef.current;
+      if (node && !pausedRef.current) {
+        const half = node.scrollWidth / 2;
+        if (half > 0) {
+          if (direction === 'left') {
+            node.scrollLeft += speed;
+            if (node.scrollLeft >= half) {
+              node.scrollLeft -= half;
+            }
+          } else {
+            node.scrollLeft -= speed;
+            if (node.scrollLeft <= 1) {
+              node.scrollLeft += half;
+            }
+          }
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    };
+  }, [direction, items.length]);
+
+  return (
+    <div
+      ref={scrollRef}
+      onMouseEnter={() => {
+        if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+        pausedRef.current = true;
+      }}
+      onMouseLeave={() => {
+        pausedRef.current = false;
+      }}
+      onTouchStart={() => {
+        if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+        pausedRef.current = true;
+      }}
+      onTouchEnd={() => pauseTemporarily(1500)}
+      onPointerDown={() => pauseTemporarily(1500)}
+      onWheel={() => pauseTemporarily(1500)}
+      className="flex gap-2.5 overflow-x-auto touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      {items.map((item, idx) => (
+        <button
+          key={`${direction}-${item.originalIndex}-${idx}`}
+          type="button"
+          onClick={() => onOpenLightbox(item.originalIndex)}
+          className="group relative h-24 w-36 sm:h-28 sm:w-44 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-100 shadow-xs transition active:scale-[0.98]"
+        >
+          <img
+            src={item.url}
+            alt={`${altPrefix} gallery ${item.originalIndex + 1}`}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            loading="lazy"
+            draggable={false}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export interface ModernWaveTheme {
   id: string;
   accentColor: string;
@@ -617,39 +720,22 @@ export function ModernWaveCardView({
                   />
                 </button>
               ) : (
-                <div className="marquee-container space-y-2.5 overflow-hidden">
-                  {[
-                    { dir: 'left' as const, offset: 0 },
-                    { dir: 'right' as const, offset: 1 },
-                    { dir: 'left' as const, offset: 2 % galleryUrls.length },
-                  ].map((row, rowIdx) => {
-                    const rowItems = buildGalleryRow(row.offset);
-                    return (
-                      <div key={`gallery-row-${rowIdx}`} className="w-full overflow-hidden">
-                        <div
-                          className={`${
-                            row.dir === 'left' ? 'animate-marquee-left' : 'animate-marquee-right'
-                          } gap-2.5`}
-                        >
-                          {rowItems.map((item, idx) => (
-                            <button
-                              key={`r${rowIdx}-${item.originalIndex}-${idx}`}
-                              type="button"
-                              onClick={() => setLightboxIndex(item.originalIndex)}
-                              className="group relative h-24 w-36 sm:h-28 sm:w-44 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-100 shadow-xs transition active:scale-[0.98]"
-                            >
-                              <img
-                                src={item.url}
-                                alt={`${card.company || card.full_name} gallery ${item.originalIndex + 1}`}
-                                className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                                loading="lazy"
-                              />
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="space-y-2.5 overflow-hidden">
+                  {(
+                    [
+                      { dir: 'left' as const, offset: 0 },
+                      { dir: 'right' as const, offset: 1 },
+                      { dir: 'left' as const, offset: 2 % galleryUrls.length },
+                    ] as const
+                  ).map((row, rowIdx) => (
+                    <MarqueeGalleryRow
+                      key={`gallery-row-${rowIdx}`}
+                      items={buildGalleryRow(row.offset)}
+                      direction={row.dir}
+                      altPrefix={card.company || card.full_name}
+                      onOpenLightbox={(index) => setLightboxIndex(index)}
+                    />
+                  ))}
                 </div>
               )}
             </div>
