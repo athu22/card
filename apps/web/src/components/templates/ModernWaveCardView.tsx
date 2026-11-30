@@ -318,43 +318,46 @@ export function ModernWaveCardView({
     <div className={`min-h-screen w-full bg-gradient-to-b ${theme.bgAtmosphere} p-0 sm:px-4 sm:py-8 md:py-12 flex justify-center`}>
       <main className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white/90 backdrop-blur-xl sm:rounded-[2.25rem] sm:shadow-2xl sm:border sm:border-slate-200/80 overflow-hidden flex flex-col justify-between relative pb-10">
 
-        {/* Hero Wave Canvas + Avatar */}
+        {/* Hero Cover / Wave Canvas + Avatar */}
         <div className="relative w-full pb-2">
-          {/* Fluid Wave SVG Banner Background */}
-          <div className="relative w-full h-36 sm:h-40 overflow-hidden">
-            <svg
-              className="absolute inset-0 w-full h-full"
-              viewBox="0 0 500 200"
-              preserveAspectRatio="none"
-            >
-              <defs>
-                <linearGradient id={`wave-grad-${theme.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor={theme.gradientFrom} />
-                  <stop offset="100%" stopColor={theme.gradientTo} />
-                </linearGradient>
-              </defs>
-              <path
-                d="M 0,0 L 500,0 L 500,120 Q 380,190 250,130 Q 120,70 0,160 Z"
-                fill={`url(#wave-grad-${theme.id})`}
-                opacity="0.9"
+          {card.cover_url ? (
+            <div className="relative w-full h-48 sm:h-56 overflow-hidden bg-slate-100">
+              <img
+                src={card.cover_url}
+                alt={`${card.company || card.full_name} cover`}
+                className="w-full h-full object-cover"
               />
-              <path
-                d="M 0,0 L 500,0 L 500,80 Q 370,160 250,105 Q 130,50 0,110 Z"
-                fill="#ffffff"
-                opacity="0.2"
-              />
-            </svg>
-
-            {/* Optional Cover Banner graphic blend */}
-            {card.cover_url ? (
-              <div className="absolute inset-0 opacity-25 mix-blend-overlay">
-                <img src={card.cover_url} alt="Cover" className="w-full h-full object-cover" />
-              </div>
-            ) : null}
-          </div>
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
+            </div>
+          ) : (
+            <div className="relative w-full h-44 sm:h-48 overflow-hidden">
+              <svg
+                className="absolute inset-0 w-full h-full"
+                viewBox="0 0 500 200"
+                preserveAspectRatio="none"
+              >
+                <defs>
+                  <linearGradient id={`wave-grad-${theme.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor={theme.gradientFrom} />
+                    <stop offset="100%" stopColor={theme.gradientTo} />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M 0,0 L 500,0 L 500,120 Q 380,190 250,130 Q 120,70 0,160 Z"
+                  fill={`url(#wave-grad-${theme.id})`}
+                  opacity="0.9"
+                />
+                <path
+                  d="M 0,0 L 500,0 L 500,80 Q 370,160 250,105 Q 130,50 0,110 Z"
+                  fill="#ffffff"
+                  opacity="0.2"
+                />
+              </svg>
+            </div>
+          )}
 
           {/* Centered Avatar with Verified Badge */}
-          <div className="relative z-10 -mt-16 flex justify-center">
+          <div className="relative z-10 -mt-14 sm:-mt-16 flex justify-center">
             <div className="relative">
               {card.avatar_url ? (
                 <img

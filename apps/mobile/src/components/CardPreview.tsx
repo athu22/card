@@ -150,7 +150,7 @@ export function CardPreview({ card }: { card: PreviewInput }) {
           <Image
             key={coverUri}
             source={{ uri: coverUri }}
-            style={{ width: '100%', height: 120, backgroundColor: `${accent}20` }}
+            style={{ width: '100%', height: 150, backgroundColor: `${accent}20` }}
             resizeMode="cover"
             onError={() => setCoverError(true)}
           />
