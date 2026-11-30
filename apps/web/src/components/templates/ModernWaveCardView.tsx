@@ -686,13 +686,13 @@ export function ModernWaveCardView({
         {/* Hero Cover / Wave Canvas + Avatar */}
         <div className="relative w-full pb-2">
           {card.cover_url ? (
-            <div className="relative w-full h-48 sm:h-56 overflow-hidden bg-slate-100">
+            <div className="relative w-full overflow-hidden bg-slate-50">
               <img
                 src={card.cover_url}
                 alt={`${card.company || card.full_name} cover`}
-                className="w-full h-full object-cover"
+                className="block w-full h-auto max-h-80 object-contain mx-auto"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/15 to-transparent" />
             </div>
           ) : (
             <div className="relative w-full h-44 sm:h-48 overflow-hidden">
@@ -722,7 +722,7 @@ export function ModernWaveCardView({
           )}
 
           {/* Centered Avatar with Verified Badge */}
-          <div className="relative z-10 -mt-14 sm:-mt-16 flex justify-center">
+          <div className="relative z-10 -mt-12 sm:-mt-14 flex justify-center">
             <div className="relative">
               {card.avatar_url ? (
                 <img
