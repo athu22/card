@@ -46,18 +46,46 @@ export function buildWhatsAppShareUrl(params: {
   jobTitle?: string | null;
   company?: string | null;
   publicUrl: string;
+  recipientPhone?: string | null;
+  phone?: string | null;
+  tagline?: string | null;
+  bio?: string | null;
+  services?: string[] | null;
   customMessage?: string;
 }): string {
   const rolePart = params.jobTitle
     ? params.company
-      ? `${params.jobTitle} at ${params.company}`
+      ? `${params.jobTitle} • ${params.company}`
       : params.jobTitle
-    : '';
-  const defaultMsg = rolePart
-    ? `Hello, here is my digital business card (${params.cardName} — ${rolePart}):\n${params.publicUrl}`
-    : `Hello, here is my digital business card:\n${params.publicUrl}`;
-  const text = params.customMessage || defaultMsg;
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+    : params.company || '';
+
+  const lines: string[] = [`*${params.cardName}*`];
+  if (rolePart) lines.push(rolePart);
+
+  const summary = params.tagline?.trim() || params.bio?.trim();
+  if (summary) {
+    lines.push(summary.length > 140 ? `${summary.slice(0, 137)}...` : summary);
+  }
+  if (params.phone?.trim()) {
+    lines.push(`Phone: ${params.phone.trim()}`);
+  }
+  if (Array.isArray(params.services) && params.services.length > 0) {
+    lines.push(`Services: ${params.services.slice(0, 4).join(', ')}`);
+  }
+  lines.push('', `View Digital Card:`, params.publicUrl);
+
+  const text = params.customMessage || lines.join('\n');
+
+  let digits = formatPhoneForWhatsApp(params.recipientPhone);
+  if (digits.length === 11 && digits.startsWith('0')) {
+    digits = `91${digits.slice(1)}`;
+  } else if (digits.length === 10 && /^[6-9]/.test(digits)) {
+    digits = `91${digits}`;
+  }
+
+  return digits
+    ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+    : `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
 export function buildDirectWhatsAppChatUrl(

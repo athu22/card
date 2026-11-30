@@ -44,11 +44,17 @@ export async function generateMetadata({
   const title = card.company
     ? `${card.full_name} — ${card.job_title} at ${card.company}`
     : `${card.full_name} — ${card.job_title}`;
+  const descParts = [
+    card.tagline || card.bio,
+    card.phone ? `Call: ${card.phone}` : null,
+    card.services && card.services.length > 0
+      ? `Services: ${card.services.slice(0, 4).join(', ')}`
+      : null,
+  ].filter((v): v is string => Boolean(v && v.trim()));
   const description =
-    card.tagline ||
-    card.bio ||
+    descParts.join(' • ').slice(0, 240) ||
     `Connect with ${card.full_name} (${card.job_title}) via SmartCard Pro digital business card.`;
-  const previewImage = card.cover_url || card.avatar_url || undefined;
+  const previewImage = card.avatar_url || card.cover_url || undefined;
   const keywords = [
     card.full_name,
     card.job_title,
@@ -81,7 +87,14 @@ export async function generateMetadata({
       siteName: 'SmartCard Pro',
       type: 'profile',
       images: previewImage
-        ? [{ url: previewImage, alt: `${card.full_name} digital business card` }]
+        ? [
+            {
+              url: previewImage,
+              width: 600,
+              height: 600,
+              alt: `${card.full_name} profile photo`,
+            },
+          ]
         : undefined,
     },
     twitter: {

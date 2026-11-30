@@ -304,6 +304,8 @@ export function ModernWaveCardView({
   const [leadMsg, setLeadMsg] = useState('');
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadFeedback, setLeadFeedback] = useState<string | null>(null);
+  const [waSharePhone, setWaSharePhone] = useState('');
+  const [waShareError, setWaShareError] = useState<string | null>(null);
 
   const trackEvent = (eventType: 'whatsapp_click' | 'save_contact' | 'qr_scan') => {
     if (previewMode || !card.slug) return;
@@ -324,7 +326,33 @@ export function ModernWaveCardView({
     jobTitle: card.job_title,
     company: card.company,
     publicUrl,
+    phone: card.phone || card.whatsapp,
+    tagline: card.tagline,
+    bio: card.bio,
+    services: card.services,
   });
+
+  const handleShareToWhatsAppNumber = (e: React.FormEvent) => {
+    e.preventDefault();
+    const digits = waSharePhone.replace(/[^\d]/g, '');
+    if (digits.length < 10) {
+      setWaShareError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    setWaShareError(null);
+    const targetUrl = buildWhatsAppShareUrl({
+      cardName: card.full_name,
+      jobTitle: card.job_title,
+      company: card.company,
+      publicUrl,
+      recipientPhone: digits,
+      phone: card.phone || card.whatsapp,
+      tagline: card.tagline,
+      bio: card.bio,
+      services: card.services,
+    });
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  };
 
   const whatsappUrl = whatsappDirectUrl || whatsappShareUrl;
   const phoneUrl = card.phone ? `tel:${card.phone}` : whatsappUrl;
@@ -1260,6 +1288,53 @@ export function ModernWaveCardView({
             <p className="mt-0.5 text-[11px] font-medium text-slate-500">
               Point your phone camera to open &amp; save this digital card
             </p>
+          </div>
+
+          {/* 7. Share Profile Directly to Any WhatsApp Number */}
+          <div className="mt-2 rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/60 p-4 shadow-sm">
+            <form onSubmit={handleShareToWhatsAppNumber} className="space-y-2.5">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-xs">
+                  <MessageCircle className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-black text-slate-900">
+                    Share Profile on WhatsApp
+                  </h4>
+                  <p className="text-[11px] font-medium text-slate-500">
+                    Enter mobile number to send {card.full_name}&apos;s card on WhatsApp
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-stretch gap-2">
+                <div className="flex items-center rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-600">
+                  +91
+                </div>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  placeholder="Enter mobile number"
+                  value={waSharePhone}
+                  onChange={(e) => {
+                    setWaSharePhone(e.target.value);
+                    if (waShareError) setWaShareError(null);
+                  }}
+                  className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-600 active:scale-[0.98]"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>Share</span>
+                </button>
+              </div>
+
+              {waShareError ? (
+                <p className="text-[11px] font-semibold text-rose-600">{waShareError}</p>
+              ) : null}
+            </form>
           </div>
 
         </div>
