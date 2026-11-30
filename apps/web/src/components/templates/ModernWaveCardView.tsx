@@ -958,6 +958,86 @@ export function ModernWaveCardView({
             </div>
           ) : null}
 
+          {/* 2.4 Payment QR & UPI Section */}
+          {socials.payment_qr_url || socials.upi_id ? (
+            <div className="mt-2 rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-sm flex flex-col items-center justify-center text-center space-y-3">
+              <div className="flex items-center justify-center gap-1.5">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                  <IndianRupee className="h-4 w-4" />
+                </div>
+                <h3 className="text-sm font-black tracking-tight text-slate-900">
+                  Scan &amp; Pay
+                </h3>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm">
+                {socials.payment_qr_url ? (
+                  <img
+                    src={socials.payment_qr_url}
+                    alt={`${card.company || card.full_name} Payment QR`}
+                    className="h-48 w-48 object-contain rounded-xl"
+                    loading="lazy"
+                  />
+                ) : socials.upi_id ? (
+                  <QRCodeCanvas
+                    value={`upi://pay?pa=${encodeURIComponent(socials.upi_id.trim())}&pn=${encodeURIComponent(card.company || card.full_name)}&cu=INR`}
+                    size={180}
+                    level="M"
+                    includeMargin={false}
+                    fgColor="#0f172a"
+                    bgColor="#ffffff"
+                  />
+                ) : null}
+              </div>
+
+              {socials.upi_id ? (
+                <div className="w-full space-y-2">
+                  <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                    <span className="text-xs font-bold text-slate-700 truncate">
+                      {socials.upi_id}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(socials.upi_id || '');
+                          setCopiedUpi(true);
+                          setTimeout(() => setCopiedUpi(false), 2000);
+                        } catch {
+                          // Ignore clipboard failure
+                        }
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-slate-700 shadow-xs border border-slate-200 hover:bg-slate-100"
+                    >
+                      {copiedUpi ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-600" />
+                          <span className="text-emerald-600">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <a
+                    href={`upi://pay?pa=${encodeURIComponent(socials.upi_id.trim())}&pn=${encodeURIComponent(card.company || card.full_name)}&cu=INR`}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
+                  >
+                    <IndianRupee className="h-3.5 w-3.5" />
+                    <span>Pay via UPI App</span>
+                  </a>
+                </div>
+              ) : (
+                <p className="text-[11px] font-medium text-slate-500">
+                  Scan using GPay, PhonePe, Paytm, or any UPI app
+                </p>
+              )}
+            </div>
+          ) : null}
+
           {/* 2.5 Alternating 3-Row Marquee Gallery (Left -> Right -> Left) */}
           {galleryUrls.length > 0 ? (
             <div className="space-y-2.5 pt-1">
@@ -1265,31 +1345,12 @@ export function ModernWaveCardView({
             </div>
           ) : null}
 
-          {/* 5. About Company & Direct Inquiry Form (Inline) */}
-          <div
-            ref={inquiryFormRef}
-            className="mt-2 rounded-3xl border border-slate-100 bg-white/95 p-4 shadow-sm space-y-3.5"
-          >
+          {/* 5. Direct Inquiry Form (Inline) */}
+          {card.visible_sections?.inquiry !== false ? (
             <div
-              className={`rounded-2xl border border-white/80 bg-gradient-to-r ${theme.bannerGradient} p-3 flex items-center gap-3`}
+              ref={inquiryFormRef}
+              className="mt-2 rounded-3xl border border-slate-100 bg-white/95 p-4 shadow-sm space-y-3.5"
             >
-              <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
-                style={{ backgroundColor: theme.accentColor }}
-              >
-                <Info className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 text-left">
-                <h4 className="text-xs font-black text-slate-900 truncate">
-                  About {card.company || card.full_name}
-                </h4>
-                <p className="text-[11px] font-medium text-slate-600 leading-relaxed">
-                  {card.bio || 'Company • Services • Vision • Contact'}
-                </p>
-              </div>
-            </div>
-
-            {card.visible_sections?.inquiry !== false ? (
               <form onSubmit={handleSubmitLead} className="space-y-2.5">
                 <h5 className="text-xs font-extrabold text-slate-800 px-0.5">
                   Send an Inquiry to {card.full_name}
@@ -1339,8 +1400,8 @@ export function ModernWaveCardView({
                   {leadSubmitting ? 'Sending...' : 'Send Message'}
                 </button>
               </form>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
 
           {/* 5.5 Customer Reviews & Give Feedback */}
           {card.visible_sections?.reviews !== false ? (
@@ -1437,7 +1498,10 @@ export function ModernWaveCardView({
               </div>
 
               {reviews.length > 0 ? (
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 pt-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">
+                    Customer Reviews ({reviews.length})
+                  </p>
                   {reviews.map((rev) => (
                     <div
                       key={rev.id}
@@ -1474,86 +1538,6 @@ export function ModernWaveCardView({
                   ))}
                 </div>
               ) : null}
-            </div>
-          ) : null}
-
-          {/* 5.8 Payment QR & UPI Section */}
-          {socials.payment_qr_url || socials.upi_id ? (
-            <div className="mt-2 rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-sm flex flex-col items-center justify-center text-center space-y-3">
-              <div className="flex items-center justify-center gap-1.5">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                  <IndianRupee className="h-4 w-4" />
-                </div>
-                <h3 className="text-sm font-black tracking-tight text-slate-900">
-                  Scan &amp; Pay
-                </h3>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm">
-                {socials.payment_qr_url ? (
-                  <img
-                    src={socials.payment_qr_url}
-                    alt={`${card.company || card.full_name} Payment QR`}
-                    className="h-48 w-48 object-contain rounded-xl"
-                    loading="lazy"
-                  />
-                ) : socials.upi_id ? (
-                  <QRCodeCanvas
-                    value={`upi://pay?pa=${encodeURIComponent(socials.upi_id.trim())}&pn=${encodeURIComponent(card.company || card.full_name)}&cu=INR`}
-                    size={180}
-                    level="M"
-                    includeMargin={false}
-                    fgColor="#0f172a"
-                    bgColor="#ffffff"
-                  />
-                ) : null}
-              </div>
-
-              {socials.upi_id ? (
-                <div className="w-full space-y-2">
-                  <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                    <span className="text-xs font-bold text-slate-700 truncate">
-                      {socials.upi_id}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(socials.upi_id || '');
-                          setCopiedUpi(true);
-                          setTimeout(() => setCopiedUpi(false), 2000);
-                        } catch {
-                          // Ignore clipboard failure
-                        }
-                      }}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-slate-700 shadow-xs border border-slate-200 hover:bg-slate-100"
-                    >
-                      {copiedUpi ? (
-                        <>
-                          <Check className="h-3 w-3 text-emerald-600" />
-                          <span className="text-emerald-600">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                  <a
-                    href={`upi://pay?pa=${encodeURIComponent(socials.upi_id.trim())}&pn=${encodeURIComponent(card.company || card.full_name)}&cu=INR`}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
-                  >
-                    <IndianRupee className="h-3.5 w-3.5" />
-                    <span>Pay via UPI App</span>
-                  </a>
-                </div>
-              ) : (
-                <p className="text-[11px] font-medium text-slate-500">
-                  Scan using GPay, PhonePe, Paytm, or any UPI app
-                </p>
-              )}
             </div>
           ) : null}
 
