@@ -58,12 +58,25 @@ function MarqueeGalleryRow({
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const pausedRef = useRef(false);
+  const inViewRef = useRef(true);
+  const halfRef = useRef(0);
+  const floatPosRef = useRef(0);
+  const lastWrittenRef = useRef(-1);
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const syncFromDom = () => {
+    const node = scrollRef.current;
+    if (!node) return;
+    floatPosRef.current = node.scrollLeft;
+    lastWrittenRef.current = Math.round(node.scrollLeft);
+  };
 
   const pauseTemporarily = (delayMs = 1500) => {
     pausedRef.current = true;
+    syncFromDom();
     if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
     resumeTimerRef.current = setTimeout(() => {
+      syncFromDom();
       pausedRef.current = false;
     }, delayMs);
   };
@@ -72,35 +85,65 @@ function MarqueeGalleryRow({
     const el = scrollRef.current;
     if (!el || items.length === 0) return;
 
-    let rafId = 0;
-    const speed = 0.75;
-    let floatPos = direction === 'right' ? el.scrollWidth / 2 : el.scrollLeft;
-    if (direction === 'right' && floatPos > 0) {
-      el.scrollLeft = floatPos;
+    const measure = () => {
+      const half = el.scrollWidth / 2;
+      if (half > 0) {
+        const wasZero = halfRef.current === 0;
+        halfRef.current = half;
+        if (wasZero && direction === 'right') {
+          floatPosRef.current = half;
+          el.scrollLeft = half;
+          lastWrittenRef.current = Math.round(half);
+        }
+      }
+    };
+
+    measure();
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(measure);
+      ro.observe(el);
     }
 
-    const tick = () => {
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          inViewRef.current = entries[0]?.isIntersecting ?? true;
+        },
+        { threshold: 0.01 }
+      );
+      io.observe(el);
+    }
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    const speedPerFrame = 0.7;
+
+    const tick = (now: number) => {
+      const dt = Math.min(now - lastTime, 50);
+      lastTime = now;
+
       const node = scrollRef.current;
-      if (node) {
-        const half = node.scrollWidth / 2;
-        if (pausedRef.current) {
-          floatPos = node.scrollLeft;
-        } else if (half > 0) {
-          if (Math.abs(node.scrollLeft - floatPos) > 2) {
-            floatPos = node.scrollLeft;
+      const half = halfRef.current;
+      if (node && half > 0 && !pausedRef.current && inViewRef.current) {
+        const step = speedPerFrame * (dt / 16.667);
+        if (direction === 'left') {
+          floatPosRef.current += step;
+          if (floatPosRef.current >= half) {
+            floatPosRef.current -= half;
           }
-          if (direction === 'left') {
-            floatPos += speed;
-            if (floatPos >= half) {
-              floatPos -= half;
-            }
-          } else {
-            if (floatPos <= 1) {
-              floatPos += half;
-            }
-            floatPos -= speed;
+        } else {
+          if (floatPosRef.current <= 1) {
+            floatPosRef.current += half;
           }
-          node.scrollLeft = floatPos;
+          floatPosRef.current -= step;
+        }
+        const nextInt = Math.round(floatPosRef.current);
+        if (nextInt !== lastWrittenRef.current) {
+          node.scrollLeft = nextInt;
+          lastWrittenRef.current = nextInt;
         }
       }
       rafId = requestAnimationFrame(tick);
@@ -109,6 +152,8 @@ function MarqueeGalleryRow({
     rafId = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      io?.disconnect();
       if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
     };
   }, [direction, items.length]);
@@ -118,32 +163,36 @@ function MarqueeGalleryRow({
       ref={scrollRef}
       onMouseEnter={() => {
         if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+        syncFromDom();
         pausedRef.current = true;
       }}
       onMouseLeave={() => {
+        syncFromDom();
         pausedRef.current = false;
       }}
       onTouchStart={() => {
         if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+        syncFromDom();
         pausedRef.current = true;
       }}
       onTouchEnd={() => pauseTemporarily(1500)}
       onPointerDown={() => pauseTemporarily(1500)}
       onWheel={() => pauseTemporarily(1500)}
-      className="flex gap-2.5 overflow-x-auto touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex gap-2.5 overflow-x-auto touch-pan-x will-change-scroll [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {items.map((item, idx) => (
         <button
           key={`${direction}-${item.originalIndex}-${idx}`}
           type="button"
           onClick={() => onOpenLightbox(item.originalIndex)}
-          className="group relative h-24 w-36 sm:h-28 sm:w-44 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-100 shadow-xs transition active:scale-[0.98]"
+          className="group relative h-24 w-36 sm:h-28 sm:w-44 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-100 shadow-xs active:scale-[0.98]"
         >
           <img
             src={item.url}
             alt={`${altPrefix} gallery ${item.originalIndex + 1}`}
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-            loading="lazy"
+            className="h-full w-full object-cover"
+            loading="eager"
+            decoding="async"
             draggable={false}
           />
         </button>
