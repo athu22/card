@@ -341,12 +341,54 @@ export const WAVE_THEMES: Record<string, ModernWaveTheme> = {
   },
 };
 
+function SectionHeading({ title }: { title: string }) {
+  return (
+    <div className="flex items-center gap-3 px-1">
+      <span className="h-px flex-1 bg-slate-200/90" />
+      <h3 className="shrink-0 text-xs font-black tracking-tight text-slate-900">
+        {title}
+      </h3>
+      <span className="h-px flex-1 bg-slate-200/90" />
+    </div>
+  );
+}
+
 const DEFAULT_SERVICES = [
-  { name: 'Web Development', icon: Code2, color: 'text-blue-500 bg-blue-50 border-blue-100' },
-  { name: 'Mobile App Development', icon: Smartphone, color: 'text-violet-500 bg-violet-50 border-violet-100' },
-  { name: 'Custom Software', icon: Layers, color: 'text-amber-500 bg-amber-50 border-amber-100' },
-  { name: 'Data Analytics', icon: BarChart3, color: 'text-emerald-500 bg-emerald-50 border-emerald-100' },
-  { name: 'AI / ML Solutions', icon: BrainCircuit, color: 'text-indigo-500 bg-indigo-50 border-indigo-100' },
+  {
+    name: 'Web Development',
+    icon: Code2,
+    cardBg: 'bg-violet-50/90 border-violet-100',
+    iconColor: 'text-violet-600',
+    color: 'text-violet-600 bg-violet-50 border-violet-100',
+  },
+  {
+    name: 'Mobile App Development',
+    icon: Smartphone,
+    cardBg: 'bg-sky-50/90 border-sky-100',
+    iconColor: 'text-blue-600',
+    color: 'text-blue-600 bg-sky-50 border-sky-100',
+  },
+  {
+    name: 'Custom Software',
+    icon: Layers,
+    cardBg: 'bg-emerald-50/90 border-emerald-100',
+    iconColor: 'text-emerald-600',
+    color: 'text-emerald-600 bg-emerald-50 border-emerald-100',
+  },
+  {
+    name: 'Data Analytics',
+    icon: BarChart3,
+    cardBg: 'bg-amber-50/90 border-amber-100',
+    iconColor: 'text-amber-600',
+    color: 'text-amber-600 bg-amber-50 border-amber-100',
+  },
+  {
+    name: 'AI / ML Solutions',
+    icon: BrainCircuit,
+    cardBg: 'bg-rose-50/90 border-rose-100',
+    iconColor: 'text-rose-500',
+    color: 'text-rose-500 bg-rose-50 border-rose-100',
+  },
 ];
 
 export interface ModernWaveCardViewProps {
@@ -648,6 +690,8 @@ export function ModernWaveCardView({
           return {
             name,
             icon: fallback.icon,
+            cardBg: fallback.cardBg,
+            iconColor: fallback.iconColor,
             color: fallback.color,
           };
         })
@@ -831,39 +875,28 @@ export function ModernWaveCardView({
 
           {/* 2. Our Services Section */}
           <div className="space-y-2.5 pt-1">
-            <div className="flex items-center justify-between px-1">
-              <div className="flex items-center gap-1.5">
-                <Layers className="h-4 w-4" style={{ color: theme.accentColor }} />
-                <h3 className="text-xs font-black tracking-tight text-slate-900">
-                  Our Services
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowInquiryModal(true)}
-                className="text-[11px] font-bold text-slate-500 hover:text-slate-800 flex items-center gap-0.5"
-              >
-                <span>View All</span>
-                <ChevronRight className="h-3 w-3" />
-              </button>
-            </div>
+            <SectionHeading title="Our Services" />
 
-            {/* Services Cards (2 rows or horizontal scroll) */}
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-              {servicesList.slice(0, 5).map((service, idx) => {
+            {/* Pastel Services Cards */}
+            <div
+              className={`grid gap-1.5 sm:gap-2 ${
+                servicesList.length >= 4 ? 'grid-cols-5' : 'grid-cols-3'
+              }`}
+            >
+              {servicesList.slice(0, 10).map((service, idx) => {
                 const Icon = service.icon;
                 return (
-                  <div
+                  <button
                     key={`${service.name}-${idx}`}
-                    className="flex flex-col items-center justify-center text-center p-2.5 rounded-2xl border border-slate-100 bg-white/90 shadow-xs"
+                    type="button"
+                    onClick={() => setShowInquiryModal(true)}
+                    className={`flex flex-col items-center justify-center text-center px-1.5 py-2.5 sm:p-3 rounded-2xl border shadow-xs transition hover:scale-[1.02] active:scale-[0.98] ${service.cardBg}`}
                   >
-                    <div className={`h-8 w-8 rounded-xl border flex items-center justify-center ${service.color}`}>
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <span className="mt-2 text-[10px] font-bold text-slate-700 leading-tight line-clamp-2">
+                    <Icon className={`h-5 w-5 sm:h-6 sm:w-6 shrink-0 ${service.iconColor}`} />
+                    <span className="mt-1.5 text-[9px] sm:text-[10px] font-bold text-slate-800 leading-tight line-clamp-2">
                       {service.name}
                     </span>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -875,17 +908,7 @@ export function ModernWaveCardView({
           {/* 2.3 Our Products (with Photo) */}
           {productsList.length > 0 ? (
             <div className="space-y-2.5 pt-1">
-              <div className="flex items-center justify-between px-1">
-                <div className="flex items-center gap-1.5">
-                  <ShoppingBag className="h-4 w-4" style={{ color: theme.accentColor }} />
-                  <h3 className="text-xs font-black tracking-tight text-slate-900">
-                    Our Products
-                  </h3>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
-                    {productsList.length}
-                  </span>
-                </div>
-              </div>
+              <SectionHeading title="Our Products" />
 
               <div className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {productsList.map((prod) => (
@@ -960,15 +983,9 @@ export function ModernWaveCardView({
 
           {/* 2.4 Payment QR & UPI Section */}
           {socials.payment_qr_url || socials.upi_id ? (
-            <div className="mt-2 rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-sm flex flex-col items-center justify-center text-center space-y-3">
-              <div className="flex items-center justify-center gap-1.5">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                  <IndianRupee className="h-4 w-4" />
-                </div>
-                <h3 className="text-sm font-black tracking-tight text-slate-900">
-                  Scan &amp; Pay
-                </h3>
-              </div>
+            <div className="space-y-2.5 pt-1">
+              <SectionHeading title="Scan & Pay" />
+              <div className="rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-sm flex flex-col items-center justify-center text-center space-y-3">
 
               <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm">
                 {socials.payment_qr_url ? (
@@ -1035,18 +1052,14 @@ export function ModernWaveCardView({
                   Scan using GPay, PhonePe, Paytm, or any UPI app
                 </p>
               )}
+              </div>
             </div>
           ) : null}
 
           {/* 2.5 Alternating 3-Row Marquee Gallery (Left -> Right -> Left) */}
           {galleryUrls.length > 0 ? (
             <div className="space-y-2.5 pt-1">
-              <div className="flex items-center justify-center gap-1.5 px-1">
-                <Images className="h-4 w-4" style={{ color: theme.accentColor }} />
-                <h3 className="text-sm font-black tracking-tight text-slate-900">
-                  Gallery
-                </h3>
-              </div>
+              <SectionHeading title="Gallery" />
 
               {galleryUrls.length === 1 ? (
                 <button
@@ -1096,14 +1109,7 @@ export function ModernWaveCardView({
           {/* 3. Dedicated Professional Contact Us Section */}
           {card.phone || card.whatsapp || card.email || card.website || card.address ? (
             <div className="space-y-2.5 pt-2">
-              <div className="text-center space-y-0.5">
-                <h3 className="text-sm font-black tracking-tight text-slate-900">
-                  Contact Us
-                </h3>
-                <p className="text-[11px] font-medium text-slate-500">
-                  Reach out directly via call, WhatsApp, email, or visit us
-                </p>
-              </div>
+              <SectionHeading title="Contact Us" />
 
               <div className="w-full rounded-3xl border border-slate-100 bg-white/95 px-4 py-1.5 shadow-sm divide-y divide-slate-100">
                 {card.phone ? (
@@ -1238,25 +1244,8 @@ export function ModernWaveCardView({
 
           {/* 3.5 Small Interactive Location Map */}
           {mapExternalUrl ? (
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between px-1">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <MapPin className="h-4 w-4 shrink-0" style={{ color: theme.accentColor }} />
-                  <h3 className="text-xs font-black tracking-tight text-slate-900 truncate">
-                    {card.address ? `Location • ${card.address}` : 'Location Map'}
-                  </h3>
-                </div>
-                <a
-                  href={mapExternalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="shrink-0 text-[11px] font-bold flex items-center gap-0.5 hover:underline"
-                  style={{ color: theme.accentColor }}
-                >
-                  <span>Directions</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
+            <div className="space-y-2.5 pt-1">
+              <SectionHeading title="Location" />
 
               <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xs">
                 {mapEmbedUrl ? (
@@ -1324,10 +1313,8 @@ export function ModernWaveCardView({
 
           {/* 4. Connect With Us Social Media Dock */}
           {socialItems.length > 0 ? (
-            <div className="space-y-2 text-center pt-2">
-              <p className="text-[10px] font-black tracking-wider text-slate-500 uppercase">
-                — Connect With Us —
-              </p>
+            <div className="space-y-2.5 text-center pt-2">
+              <SectionHeading title="Connect With Us" />
               <div className="flex items-center justify-center gap-2.5">
                 {socialItems.map((s) => (
                   <a
@@ -1406,8 +1393,8 @@ export function ModernWaveCardView({
           {/* 5.5 Customer Reviews & Give Feedback */}
           {card.visible_sections?.reviews !== false ? (
             <div className="mt-2 space-y-3">
-              <div className="text-center space-y-1">
-                <h3 className="text-sm font-extrabold text-slate-900">Reviews</h3>
+              <div className="text-center space-y-1.5">
+                <SectionHeading title="Reviews" />
                 {reviews.length > 0 ? (
                   <p className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
                     <Star className="h-3 w-3 fill-amber-400 text-amber-400" />

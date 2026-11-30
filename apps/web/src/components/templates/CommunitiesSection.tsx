@@ -203,18 +203,15 @@ export function CommunitiesSection({
   return (
     <>
       <div className="space-y-2.5 pt-1">
-        <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <Award className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
-            <h3 className="text-xs font-black tracking-tight text-slate-900 truncate">
-              {title}
-            </h3>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
-              {communities.length}
-            </span>
-          </div>
+        <div className="flex items-center gap-3 px-1">
+          <span className="h-px flex-1 bg-slate-200/90" />
+          <h3 className="shrink-0 text-xs font-black tracking-tight text-slate-900">
+            {title}
+          </h3>
+          <span className="h-px flex-1 bg-slate-200/90" />
+        </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center justify-end gap-1.5 px-1 empty:hidden">
             {layout === 'scroll' && communities.length > 1 ? (
               <>
                 <button
@@ -248,7 +245,6 @@ export function CommunitiesSection({
               </button>
             ) : null}
           </div>
-        </div>
 
         {layout === 'scroll' ? (
           <div
