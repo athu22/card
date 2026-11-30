@@ -83,6 +83,7 @@ export function CardForm({
   const [productDesc, setProductDesc] = useState('');
   const [productLink, setProductLink] = useState('');
   const [uploadingProductPhoto, setUploadingProductPhoto] = useState(false);
+  const [uploadingPaymentQr, setUploadingPaymentQr] = useState(false);
   const [localPreviews, setLocalPreviews] = useState<{
     avatar?: string;
     cover?: string;
@@ -326,6 +327,43 @@ export function CardForm({
       );
     } finally {
       setUploadingProductPhoto(false);
+    }
+  };
+
+  const handlePickPaymentQr = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission Required', 'Allow photo library access to upload your Payment QR.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: false,
+      quality: 0.75,
+      exif: false,
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      base64: false,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    setUploadingPaymentQr(true);
+    try {
+      const publicUrl = await uploadCardImage({
+        userId,
+        localUri: asset.uri,
+        kind: 'payment',
+        mimeType: asset.mimeType || 'image/jpeg',
+        base64: asset.base64,
+      });
+      updateSocial('payment_qr_url', publicUrl);
+    } catch (err) {
+      Alert.alert(
+        'Upload Failed',
+        err instanceof Error ? err.message : 'Unable to upload Payment QR image'
+      );
+    } finally {
+      setUploadingPaymentQr(false);
     }
   };
 
@@ -911,6 +949,67 @@ export function CardForm({
         />
       </SectionCard>
 
+      {/* Section 4.5: Payment QR & UPI */}
+      <SectionCard
+        title="Payment QR & UPI"
+        subtitle="Upload GPay / PhonePe / Paytm QR or add your UPI ID"
+        icon="qr-code-outline"
+        accent="blue"
+        className="mb-4"
+      >
+        <Pressable
+          onPress={handlePickPaymentQr}
+          disabled={uploadingPaymentQr}
+          className="mb-3 flex-row items-center rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/40 p-3.5"
+        >
+          {uploadingPaymentQr ? (
+            <View className="h-16 w-16 items-center justify-center rounded-xl bg-white">
+              <ActivityIndicator size="small" color="#059669" />
+            </View>
+          ) : values.social_links.payment_qr_url ? (
+            <Image
+              source={{ uri: values.social_links.payment_qr_url }}
+              className="h-16 w-16 rounded-xl border border-emerald-200 bg-white"
+              resizeMode="contain"
+            />
+          ) : (
+            <View className="h-16 w-16 items-center justify-center rounded-xl bg-emerald-100">
+              <Ionicons name="qr-code-outline" size={26} color="#059669" />
+            </View>
+          )}
+          <View className="ml-3.5 flex-1">
+            <Text className="text-sm font-bold text-slate-900">
+              {uploadingPaymentQr
+                ? 'Uploading Payment QR...'
+                : values.social_links.payment_qr_url
+                ? 'Change Payment QR Image'
+                : 'Upload Payment QR Photo'}
+            </Text>
+            <Text className="text-xs text-slate-500">
+              Customers can scan this QR directly on your card
+            </Text>
+          </View>
+          {values.social_links.payment_qr_url && !uploadingPaymentQr ? (
+            <Pressable
+              onPress={() => updateSocial('payment_qr_url', '')}
+              className="ml-2 rounded-full bg-red-50 p-2"
+            >
+              <Ionicons name="trash-outline" size={16} color="#ef4444" />
+            </Pressable>
+          ) : (
+            <Ionicons name="add-circle-outline" size={22} color="#059669" />
+          )}
+        </Pressable>
+
+        <Input
+          label="UPI ID (Optional)"
+          autoCapitalize="none"
+          placeholder="e.g. business@okicici"
+          value={values.social_links.upi_id || ''}
+          onChangeText={(t) => updateSocial('upi_id', t)}
+        />
+      </SectionCard>
+
       {/* Section 5: Website Template, Theme & Public URL */}
       <SectionCard
         title="Website Design & Public URL"
@@ -1075,7 +1174,12 @@ export function CardForm({
           title="Save Changes & Update Live Website"
           variant="primary"
           loading={submitting}
-          disabled={Boolean(uploadingKind) || uploadingGalleryRow !== null || uploadingProductPhoto}
+          disabled={
+            Boolean(uploadingKind) ||
+            uploadingGalleryRow !== null ||
+            uploadingProductPhoto ||
+            uploadingPaymentQr
+          }
           icon={<Ionicons name="checkmark-circle-outline" size={18} color="#ffffff" />}
           onPress={() => onSubmit(values, false)}
         />

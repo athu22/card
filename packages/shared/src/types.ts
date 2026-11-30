@@ -102,6 +102,8 @@ export interface SocialLinks {
   customLabel?: string;
   customUrl?: string;
   gallery_rows?: string[][];
+  payment_qr_url?: string;
+  upi_id?: string;
 }
 
 export interface Profile {

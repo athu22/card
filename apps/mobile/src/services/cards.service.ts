@@ -578,7 +578,7 @@ async function readLocalImageBytes(params: {
 export async function uploadCardImage(params: {
   userId: string;
   localUri: string;
-  kind: 'avatar' | 'cover' | 'logo' | 'gallery' | 'community' | 'product';
+  kind: 'avatar' | 'cover' | 'logo' | 'gallery' | 'community' | 'product' | 'payment';
   mimeType?: string;
   base64?: string | null;
 }): Promise<string> {

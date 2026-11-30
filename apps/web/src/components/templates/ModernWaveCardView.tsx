@@ -21,10 +21,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Code2,
+  Copy,
   Download,
   ExternalLink,
   Globe,
   Images,
+  IndianRupee,
   Info,
   Layers,
   Mail,
@@ -306,6 +308,7 @@ export function ModernWaveCardView({
   const [leadFeedback, setLeadFeedback] = useState<string | null>(null);
   const [waSharePhone, setWaSharePhone] = useState('');
   const [waShareError, setWaShareError] = useState<string | null>(null);
+  const [copiedUpi, setCopiedUpi] = useState(false);
 
   const trackEvent = (eventType: 'whatsapp_click' | 'save_contact' | 'qr_scan') => {
     if (previewMode || !card.slug) return;
@@ -880,19 +883,85 @@ export function ModernWaveCardView({
             </div>
           ) : null}
 
-          {/* 3. Direct Contact Details Card */}
-          {card.email || card.website || card.address ? (
-            <div className="pt-1">
-              <div className="w-full rounded-2xl border border-slate-100 bg-white/95 p-3.5 shadow-xs space-y-2.5 flex flex-col justify-center">
+          {/* 3. Dedicated Professional Contact Us Section */}
+          {card.phone || card.whatsapp || card.email || card.website || card.address ? (
+            <div className="space-y-2.5 pt-2">
+              <div className="text-center space-y-0.5">
+                <h3 className="text-sm font-black tracking-tight text-slate-900">
+                  Contact Us
+                </h3>
+                <p className="text-[11px] font-medium text-slate-500">
+                  Reach out directly via call, WhatsApp, email, or visit us
+                </p>
+              </div>
+
+              <div className="w-full rounded-3xl border border-slate-100 bg-white/95 px-4 py-1.5 shadow-sm divide-y divide-slate-100">
+                {card.phone ? (
+                  <a
+                    href={`tel:${card.phone}`}
+                    className="flex items-center justify-between gap-3 py-3 text-slate-700 hover:text-slate-950 transition group"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                        <Phone className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Phone
+                        </p>
+                        <p className="text-xs font-bold text-slate-800 truncate">
+                          {card.phone}
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-slate-500 transition" />
+                  </a>
+                ) : null}
+
+                {card.whatsapp ? (
+                  <a
+                    href={buildDirectWhatsAppChatUrl(card.whatsapp, card.full_name)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackEvent('whatsapp_click')}
+                    className="flex items-center justify-between gap-3 py-3 text-slate-700 hover:text-slate-950 transition group"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                        <MessageCircle className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          WhatsApp
+                        </p>
+                        <p className="text-xs font-bold text-slate-800 truncate">
+                          {card.whatsapp}
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-slate-500 transition" />
+                  </a>
+                ) : null}
+
                 {card.email ? (
                   <a
                     href={`mailto:${card.email}`}
-                    className="flex items-center gap-2.5 text-xs text-slate-700 hover:text-slate-900 transition truncate"
+                    className="flex items-center justify-between gap-3 py-3 text-slate-700 hover:text-slate-950 transition group"
                   >
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
-                      <Mail className="h-3.5 w-3.5" />
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                        <Mail className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Email
+                        </p>
+                        <p className="text-xs font-bold text-slate-800 truncate">
+                          {card.email}
+                        </p>
+                      </div>
                     </div>
-                    <span className="truncate font-semibold">{card.email}</span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-slate-500 transition" />
                   </a>
                 ) : null}
 
@@ -901,17 +970,22 @@ export function ModernWaveCardView({
                     href={normalizeUrl(card.website)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between text-xs text-slate-700 hover:text-slate-900 transition truncate"
+                    className="flex items-center justify-between gap-3 py-3 text-slate-700 hover:text-slate-950 transition group"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                        <Globe className="h-3.5 w-3.5" />
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                        <Globe className="h-4 w-4" />
                       </div>
-                      <span className="truncate font-semibold">
-                        {card.website.replace(/^https?:\/\//, '')}
-                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Website
+                        </p>
+                        <p className="text-xs font-bold text-slate-800 truncate">
+                          {card.website.replace(/^https?:\/\//, '')}
+                        </p>
+                      </div>
                     </div>
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400 ml-1" />
+                    <ExternalLink className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-slate-500 transition" />
                   </a>
                 ) : null}
 
@@ -924,12 +998,28 @@ export function ModernWaveCardView({
                     }
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2.5 text-xs text-slate-700 hover:text-slate-900 transition"
+                    className="flex items-start justify-between gap-3 py-3 text-slate-700 hover:text-slate-950 transition group"
                   >
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-500">
-                      <MapPin className="h-3.5 w-3.5" />
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500 mt-0.5">
+                        <MapPin className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Address
+                        </p>
+                        <p className="text-xs font-semibold text-slate-800 leading-relaxed">
+                          {card.address}
+                        </p>
+                        <span
+                          className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold"
+                          style={{ color: theme.accentColor }}
+                        >
+                          <span>View on Google Maps</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </span>
+                      </div>
                     </div>
-                    <span className="font-semibold line-clamp-1">{card.address}</span>
                   </a>
                 ) : null}
               </div>
@@ -1254,6 +1344,86 @@ export function ModernWaveCardView({
                   ))}
                 </div>
               ) : null}
+            </div>
+          ) : null}
+
+          {/* 5.8 Payment QR & UPI Section */}
+          {socials.payment_qr_url || socials.upi_id ? (
+            <div className="mt-2 rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-sm flex flex-col items-center justify-center text-center space-y-3">
+              <div className="flex items-center justify-center gap-1.5">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                  <IndianRupee className="h-4 w-4" />
+                </div>
+                <h3 className="text-sm font-black tracking-tight text-slate-900">
+                  Scan &amp; Pay
+                </h3>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm">
+                {socials.payment_qr_url ? (
+                  <img
+                    src={socials.payment_qr_url}
+                    alt={`${card.company || card.full_name} Payment QR`}
+                    className="h-48 w-48 object-contain rounded-xl"
+                    loading="lazy"
+                  />
+                ) : socials.upi_id ? (
+                  <QRCodeCanvas
+                    value={`upi://pay?pa=${encodeURIComponent(socials.upi_id.trim())}&pn=${encodeURIComponent(card.company || card.full_name)}&cu=INR`}
+                    size={180}
+                    level="M"
+                    includeMargin={false}
+                    fgColor="#0f172a"
+                    bgColor="#ffffff"
+                  />
+                ) : null}
+              </div>
+
+              {socials.upi_id ? (
+                <div className="w-full space-y-2">
+                  <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                    <span className="text-xs font-bold text-slate-700 truncate">
+                      {socials.upi_id}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(socials.upi_id || '');
+                          setCopiedUpi(true);
+                          setTimeout(() => setCopiedUpi(false), 2000);
+                        } catch {
+                          // Ignore clipboard failure
+                        }
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-slate-700 shadow-xs border border-slate-200 hover:bg-slate-100"
+                    >
+                      {copiedUpi ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-600" />
+                          <span className="text-emerald-600">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <a
+                    href={`upi://pay?pa=${encodeURIComponent(socials.upi_id.trim())}&pn=${encodeURIComponent(card.company || card.full_name)}&cu=INR`}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
+                  >
+                    <IndianRupee className="h-3.5 w-3.5" />
+                    <span>Pay via UPI App</span>
+                  </a>
+                </div>
+              ) : (
+                <p className="text-[11px] font-medium text-slate-500">
+                  Scan using GPay, PhonePe, Paytm, or any UPI app
+                </p>
+              )}
             </div>
           ) : null}
 
