@@ -204,11 +204,11 @@ export function CommunitiesSection({
     <>
       <div className="space-y-2.5 pt-1">
         <div className="flex items-center gap-3 px-1">
-          <span className="h-px flex-1 bg-slate-200/90" />
-          <h3 className="shrink-0 text-xs font-black tracking-tight text-slate-900">
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-slate-300" />
+          <h3 className="shrink-0 text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
             {title}
           </h3>
-          <span className="h-px flex-1 bg-slate-200/90" />
+          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-slate-300" />
         </div>
 
         <div className="flex items-center justify-end gap-1.5 px-1 empty:hidden">

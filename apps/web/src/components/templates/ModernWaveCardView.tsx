@@ -16,6 +16,7 @@ import {
 import {
   BarChart3,
   BrainCircuit,
+  Briefcase,
   Building2,
   Check,
   ChevronLeft,
@@ -39,6 +40,7 @@ import {
   Smartphone,
   Star,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
@@ -344,11 +346,11 @@ export const WAVE_THEMES: Record<string, ModernWaveTheme> = {
 function SectionHeading({ title }: { title: string }) {
   return (
     <div className="flex items-center gap-3 px-1">
-      <span className="h-px flex-1 bg-slate-200/90" />
-      <h3 className="shrink-0 text-xs font-black tracking-tight text-slate-900">
+      <span className="h-px flex-1 bg-gradient-to-r from-transparent to-slate-300" />
+      <h3 className="shrink-0 text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
         {title}
       </h3>
-      <span className="h-px flex-1 bg-slate-200/90" />
+      <span className="h-px flex-1 bg-gradient-to-l from-transparent to-slate-300" />
     </div>
   );
 }
@@ -357,35 +359,35 @@ const DEFAULT_SERVICES = [
   {
     name: 'Web Development',
     icon: Code2,
-    cardBg: 'bg-violet-50/90 border-violet-100',
+    cardBg: 'bg-gradient-to-b from-violet-50/70 to-violet-100/80 border-violet-200/70',
     iconColor: 'text-violet-600',
     color: 'text-violet-600 bg-violet-50 border-violet-100',
   },
   {
     name: 'Mobile App Development',
     icon: Smartphone,
-    cardBg: 'bg-sky-50/90 border-sky-100',
+    cardBg: 'bg-gradient-to-b from-sky-50/70 to-sky-100/80 border-sky-200/70',
     iconColor: 'text-blue-600',
     color: 'text-blue-600 bg-sky-50 border-sky-100',
   },
   {
     name: 'Custom Software',
     icon: Layers,
-    cardBg: 'bg-emerald-50/90 border-emerald-100',
+    cardBg: 'bg-gradient-to-b from-emerald-50/70 to-emerald-100/80 border-emerald-200/70',
     iconColor: 'text-emerald-600',
     color: 'text-emerald-600 bg-emerald-50 border-emerald-100',
   },
   {
     name: 'Data Analytics',
     icon: BarChart3,
-    cardBg: 'bg-amber-50/90 border-amber-100',
+    cardBg: 'bg-gradient-to-b from-amber-50/70 to-amber-100/80 border-amber-200/70',
     iconColor: 'text-amber-600',
     color: 'text-amber-600 bg-amber-50 border-amber-100',
   },
   {
     name: 'AI / ML Solutions',
     icon: BrainCircuit,
-    cardBg: 'bg-rose-50/90 border-rose-100',
+    cardBg: 'bg-gradient-to-b from-rose-50/70 to-rose-100/80 border-rose-200/70',
     iconColor: 'text-rose-500',
     color: 'text-rose-500 bg-rose-50 border-rose-100',
   },
@@ -873,16 +875,62 @@ export function ModernWaveCardView({
             </button>
           </div>
 
+          {/* 1.5 Experience & Impact Highlights Bar */}
+          <div className="rounded-2xl border border-blue-100/80 bg-gradient-to-r from-slate-50/90 via-blue-50/40 to-slate-50/90 px-2 py-3 shadow-xs">
+            <div className="grid grid-cols-3 divide-x divide-slate-200/80">
+              <div className="flex items-center justify-center gap-2 px-1.5">
+                <Briefcase
+                  className="h-5 w-5 shrink-0"
+                  style={{ color: theme.accentColor }}
+                />
+                <div className="min-w-0 text-left">
+                  <p className="text-xs sm:text-sm font-black leading-tight text-slate-900">
+                    1+ Year
+                  </p>
+                  <p className="text-[10px] font-semibold text-slate-600 leading-tight truncate">
+                    Experience
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center gap-2 px-1.5">
+                <Users
+                  className="h-5 w-5 shrink-0"
+                  style={{ color: theme.accentColor }}
+                />
+                <div className="min-w-0 text-left">
+                  <p className="text-xs sm:text-sm font-black leading-tight text-slate-900">
+                    50+
+                  </p>
+                  <p className="text-[10px] font-semibold text-slate-600 leading-tight truncate">
+                    Students Trained
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center gap-2 px-1.5">
+                <Code2
+                  className="h-5 w-5 shrink-0"
+                  style={{ color: theme.accentColor }}
+                />
+                <div className="min-w-0 text-left">
+                  <p className="text-xs sm:text-sm font-black leading-tight text-slate-900">
+                    10+
+                  </p>
+                  <p className="text-[10px] font-semibold text-slate-600 leading-tight truncate">
+                    Projects Delivered
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* 2. Our Services Section */}
           <div className="space-y-2.5 pt-1">
             <SectionHeading title="Our Services" />
 
             {/* Pastel Services Cards */}
-            <div
-              className={`grid gap-1.5 sm:gap-2 ${
-                servicesList.length >= 4 ? 'grid-cols-5' : 'grid-cols-3'
-              }`}
-            >
+            <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {servicesList.slice(0, 10).map((service, idx) => {
                 const Icon = service.icon;
                 return (
@@ -890,10 +938,10 @@ export function ModernWaveCardView({
                     key={`${service.name}-${idx}`}
                     type="button"
                     onClick={() => setShowInquiryModal(true)}
-                    className={`flex flex-col items-center justify-center text-center px-1.5 py-2.5 sm:p-3 rounded-2xl border shadow-xs transition hover:scale-[1.02] active:scale-[0.98] ${service.cardBg}`}
+                    className={`flex min-w-[82px] flex-1 flex-col items-center justify-center text-center px-2 py-3 rounded-2xl border shadow-sm transition hover:scale-[1.03] active:scale-[0.98] ${service.cardBg}`}
                   >
-                    <Icon className={`h-5 w-5 sm:h-6 sm:w-6 shrink-0 ${service.iconColor}`} />
-                    <span className="mt-1.5 text-[9px] sm:text-[10px] font-bold text-slate-800 leading-tight line-clamp-2">
+                    <Icon className={`h-6 w-6 shrink-0 ${service.iconColor}`} />
+                    <span className="mt-2 text-[11px] font-bold text-slate-800 leading-snug line-clamp-2">
                       {service.name}
                     </span>
                   </button>
