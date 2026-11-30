@@ -133,10 +133,6 @@ export function ModernWaveCardView({
   const [showInquiryModal, setShowInquiryModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const [activeGalleryIndex, setActiveGalleryIndex] = useState(0);
-  const [isGalleryPaused, setIsGalleryPaused] = useState(false);
-  const galleryScrollRef = useRef<HTMLDivElement | null>(null);
-
   const galleryUrls = resolveCardGalleryUrls(card);
   const productsList = resolveCardProducts(card);
   const inquiryFormRef = useRef<HTMLDivElement | null>(null);
@@ -151,43 +147,18 @@ export function ModernWaveCardView({
         : `https://maps.google.com/?q=${encodeURIComponent(card.address || '')}`
       : null;
 
-  const scrollToGalleryIndex = (index: number) => {
-    const container = galleryScrollRef.current;
-    if (!container || galleryUrls.length === 0) return;
-    const clamped = ((index % galleryUrls.length) + galleryUrls.length) % galleryUrls.length;
-    setActiveGalleryIndex(clamped);
-    const child = container.children[clamped] as HTMLElement | undefined;
-    if (child) {
-      container.scrollTo({
-        left: child.offsetLeft - container.offsetLeft,
-        behavior: 'smooth',
-      });
+  const buildGalleryRow = (offset: number) => {
+    if (galleryUrls.length === 0) return [] as Array<{ url: string; originalIndex: number }>;
+    const rotated = galleryUrls.map((_, i) => {
+      const idx = (i + offset) % galleryUrls.length;
+      return { url: galleryUrls[idx], originalIndex: idx };
+    });
+    const base = [...rotated];
+    while (base.length < 4) {
+      base.push(...rotated);
     }
+    return [...base, ...base];
   };
-
-  const scrollGallery = (direction: 'left' | 'right') => {
-    const next = direction === 'left' ? activeGalleryIndex - 1 : activeGalleryIndex + 1;
-    scrollToGalleryIndex(next);
-  };
-
-  useEffect(() => {
-    if (galleryUrls.length <= 1 || isGalleryPaused || lightboxIndex !== null) return;
-    const timer = setInterval(() => {
-      setActiveGalleryIndex((prev) => {
-        const next = (prev + 1) % galleryUrls.length;
-        const container = galleryScrollRef.current;
-        const child = container?.children[next] as HTMLElement | undefined;
-        if (container && child) {
-          container.scrollTo({
-            left: child.offsetLeft - container.offsetLeft,
-            behavior: 'smooth',
-          });
-        }
-        return next;
-      });
-    }, 3000);
-    return () => clearInterval(timer);
-  }, [galleryUrls.length, isGalleryPaused, lightboxIndex]);
 
   // Form states
   const [leadName, setLeadName] = useState('');
@@ -619,88 +590,65 @@ export function ModernWaveCardView({
             </div>
           ) : null}
 
-          {/* 2.5 Horizontal Scrollable Gallery Slider */}
+          {/* 2.5 Alternating 3-Row Marquee Gallery (Left -> Right -> Left) */}
           {galleryUrls.length > 0 ? (
             <div className="space-y-2.5 pt-1">
-              <div className="flex items-center justify-between px-1">
-                <div className="flex items-center gap-1.5">
-                  <Images className="h-4 w-4" style={{ color: theme.accentColor }} />
-                  <h3 className="text-xs font-black tracking-tight text-slate-900">
-                    Gallery
-                  </h3>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
-                    {galleryUrls.length}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => scrollGallery('left')}
-                    aria-label="Scroll gallery left"
-                    className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 active:scale-95"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollGallery('right')}
-                    aria-label="Scroll gallery right"
-                    className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 active:scale-95"
-                  >
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+              <div className="flex items-center justify-center gap-1.5 px-1">
+                <Images className="h-4 w-4" style={{ color: theme.accentColor }} />
+                <h3 className="text-sm font-black tracking-tight text-slate-900">
+                  Gallery
+                </h3>
               </div>
 
-              <div
-                ref={galleryScrollRef}
-                onMouseEnter={() => setIsGalleryPaused(true)}
-                onMouseLeave={() => setIsGalleryPaused(false)}
-                onTouchStart={() => setIsGalleryPaused(true)}
-                onTouchEnd={() => setIsGalleryPaused(false)}
-                className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              >
-                {galleryUrls.map((imgUrl, idx) => (
-                  <button
-                    key={`${imgUrl}-${idx}`}
-                    type="button"
-                    onClick={() => setLightboxIndex(idx)}
-                    className="group relative h-36 w-52 shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-100 bg-slate-100 shadow-xs transition active:scale-[0.98]"
-                  >
-                    <img
-                      src={imgUrl}
-                      alt={`${card.company || card.full_name} gallery ${idx + 1}`}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                      loading="lazy"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
-                    <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[9px] font-bold text-white backdrop-blur-xs">
-                      {idx + 1}/{galleryUrls.length}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              {galleryUrls.length > 1 ? (
-                <div className="flex items-center justify-center gap-1.5 pt-0.5">
-                  {galleryUrls.map((_, idx) => (
-                    <button
-                      key={`dot-${idx}`}
-                      type="button"
-                      onClick={() => scrollToGalleryIndex(idx)}
-                      aria-label={`Go to slide ${idx + 1}`}
-                      style={
-                        idx === activeGalleryIndex
-                          ? { backgroundColor: theme.accentColor }
-                          : undefined
-                      }
-                      className={`h-1.5 rounded-full transition-all ${
-                        idx === activeGalleryIndex ? 'w-4' : 'w-1.5 bg-slate-300'
-                      }`}
-                    />
-                  ))}
+              {galleryUrls.length === 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(0)}
+                  className="relative h-40 w-full overflow-hidden rounded-2xl border border-slate-100 bg-slate-100 shadow-xs"
+                >
+                  <img
+                    src={galleryUrls[0]}
+                    alt={`${card.company || card.full_name} gallery 1`}
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                </button>
+              ) : (
+                <div className="marquee-container space-y-2.5 overflow-hidden">
+                  {[
+                    { dir: 'left' as const, offset: 0 },
+                    { dir: 'right' as const, offset: 1 },
+                    { dir: 'left' as const, offset: 2 % galleryUrls.length },
+                  ].map((row, rowIdx) => {
+                    const rowItems = buildGalleryRow(row.offset);
+                    return (
+                      <div key={`gallery-row-${rowIdx}`} className="w-full overflow-hidden">
+                        <div
+                          className={`${
+                            row.dir === 'left' ? 'animate-marquee-left' : 'animate-marquee-right'
+                          } gap-2.5`}
+                        >
+                          {rowItems.map((item, idx) => (
+                            <button
+                              key={`r${rowIdx}-${item.originalIndex}-${idx}`}
+                              type="button"
+                              onClick={() => setLightboxIndex(item.originalIndex)}
+                              className="group relative h-24 w-36 sm:h-28 sm:w-44 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-100 shadow-xs transition active:scale-[0.98]"
+                            >
+                              <img
+                                src={item.url}
+                                alt={`${card.company || card.full_name} gallery ${item.originalIndex + 1}`}
+                                className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                                loading="lazy"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              ) : null}
+              )}
             </div>
           ) : null}
 
