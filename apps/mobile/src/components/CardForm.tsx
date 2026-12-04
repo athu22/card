@@ -911,6 +911,73 @@ export function CardForm({
         />
       </SectionCard>
 
+      {/* Section 3.5: Highlights / Stats Bar (3 Items) */}
+      <SectionCard
+        title="Highlights / Stats Bar"
+        subtitle="Customize the 3 key numbers shown on your card"
+        icon="stats-chart-outline"
+        accent="blue"
+        className="mb-4"
+      >
+        {(
+          [
+            { index: 0, defVal: '1+ Year', defLabel: 'Experience' },
+            { index: 1, defVal: '50+', defLabel: 'Students Trained' },
+            { index: 2, defVal: '10+', defLabel: 'Projects Delivered' },
+          ] as const
+        ).map((slot) => {
+          const currentList = values.social_links.highlights || [
+            { value: '', label: '' },
+            { value: '', label: '' },
+            { value: '', label: '' },
+          ];
+          const item = currentList[slot.index] || { value: '', label: '' };
+          const updateHighlight = (field: 'value' | 'label', text: string) => {
+            const next = [0, 1, 2].map((i) => ({
+              value: currentList[i]?.value || '',
+              label: currentList[i]?.label || '',
+            }));
+            next[slot.index] = { ...next[slot.index], [field]: text };
+            setValues((prev) => ({
+              ...prev,
+              social_links: {
+                ...(prev.social_links || {}),
+                highlights: next,
+              },
+            }));
+          };
+
+          return (
+            <View
+              key={slot.index}
+              className="mb-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3"
+            >
+              <Text className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Highlight {slot.index + 1}
+              </Text>
+              <View className="flex-row gap-2">
+                <View className="flex-1">
+                  <Input
+                    label="Number / Value"
+                    placeholder={slot.defVal}
+                    value={item.value}
+                    onChangeText={(t) => updateHighlight('value', t)}
+                  />
+                </View>
+                <View className="flex-[1.5]">
+                  <Input
+                    label="Label"
+                    placeholder={slot.defLabel}
+                    value={item.label}
+                    onChangeText={(t) => updateHighlight('label', t)}
+                  />
+                </View>
+              </View>
+            </View>
+          );
+        })}
+      </SectionCard>
+
       {/* Section 4: Social Media */}
       <SectionCard
         title="Social Media"

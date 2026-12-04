@@ -62,6 +62,15 @@ export const socialLinksSchema = z.object({
   gallery_rows: z.array(z.array(remoteImageUrlSchema).max(12)).max(3).optional(),
   payment_qr_url: optionalRemoteImageUrlSchema,
   upi_id: z.string().trim().max(100).optional().or(z.literal('')),
+  highlights: z
+    .array(
+      z.object({
+        value: z.string().trim().max(24).default(''),
+        label: z.string().trim().max(40).default(''),
+      })
+    )
+    .max(3)
+    .optional(),
 });
 
 export const visibleSectionsSchema = z

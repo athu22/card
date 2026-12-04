@@ -882,54 +882,63 @@ export function ModernWaveCardView({
           </div>
 
           {/* 1.5 Experience & Impact Highlights Bar */}
-          <div className="rounded-2xl border border-blue-100/80 bg-gradient-to-r from-slate-50/90 via-blue-50/40 to-slate-50/90 px-2 py-3 shadow-xs">
-            <div className="grid grid-cols-3 divide-x divide-slate-200/80">
-              <div className="flex items-center justify-center gap-2 px-1.5">
-                <Briefcase
-                  className="h-5 w-5 shrink-0"
-                  style={{ color: theme.accentColor }}
-                />
-                <div className="min-w-0 text-left">
-                  <p className="text-xs sm:text-sm font-black leading-tight text-slate-900">
-                    1+ Year
-                  </p>
-                  <p className="text-[10px] font-semibold text-slate-600 leading-tight truncate">
-                    Experience
-                  </p>
-                </div>
-              </div>
+          {(() => {
+            const defaultHighlights = [
+              { value: '1+ Year', label: 'Experience', Icon: Briefcase },
+              { value: '50+', label: 'Students Trained', Icon: Users },
+              { value: '10+', label: 'Projects Delivered', Icon: Code2 },
+            ];
+            const icons = [Briefcase, Users, Code2];
+            const customList = Array.isArray(socials.highlights)
+              ? socials.highlights
+                  .map((h, i) => ({
+                    value: (h?.value || '').trim(),
+                    label: (h?.label || '').trim(),
+                    Icon: icons[i % icons.length],
+                  }))
+                  .filter((h) => h.value || h.label)
+              : [];
+            const items = customList.length > 0 ? customList : defaultHighlights;
+            const gridCols =
+              items.length === 1
+                ? 'grid-cols-1'
+                : items.length === 2
+                  ? 'grid-cols-2'
+                  : 'grid-cols-3';
 
-              <div className="flex items-center justify-center gap-2 px-1.5">
-                <Users
-                  className="h-5 w-5 shrink-0"
-                  style={{ color: theme.accentColor }}
-                />
-                <div className="min-w-0 text-left">
-                  <p className="text-xs sm:text-sm font-black leading-tight text-slate-900">
-                    50+
-                  </p>
-                  <p className="text-[10px] font-semibold text-slate-600 leading-tight truncate">
-                    Students Trained
-                  </p>
+            return (
+              <div className="rounded-2xl border border-blue-100/80 bg-gradient-to-r from-slate-50/90 via-blue-50/40 to-slate-50/90 px-2 py-3 shadow-xs">
+                <div className={`grid ${gridCols} divide-x divide-slate-200/80`}>
+                  {items.map((item, idx) => {
+                    const ItemIcon = item.Icon;
+                    return (
+                      <div
+                        key={`highlight-${idx}`}
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 px-1.5"
+                      >
+                        <ItemIcon
+                          className="h-4 w-4 sm:h-5 sm:w-5 shrink-0"
+                          style={{ color: theme.accentColor }}
+                        />
+                        <div className="min-w-0 text-left">
+                          {item.value ? (
+                            <p className="text-xs sm:text-sm font-black leading-tight text-slate-900">
+                              {item.value}
+                            </p>
+                          ) : null}
+                          {item.label ? (
+                            <p className="text-[9.5px] sm:text-[10px] font-semibold text-slate-600 leading-tight">
+                              {item.label}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
-
-              <div className="flex items-center justify-center gap-2 px-1.5">
-                <Code2
-                  className="h-5 w-5 shrink-0"
-                  style={{ color: theme.accentColor }}
-                />
-                <div className="min-w-0 text-left">
-                  <p className="text-xs sm:text-sm font-black leading-tight text-slate-900">
-                    10+
-                  </p>
-                  <p className="text-[10px] font-semibold text-slate-600 leading-tight truncate">
-                    Projects Delivered
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* 2. Our Services Section */}
           <div className="space-y-2.5 pt-1">

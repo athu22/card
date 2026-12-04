@@ -91,6 +91,11 @@ export interface CardProduct {
   link_url?: string | null;
 }
 
+export interface CardHighlightItem {
+  value: string;
+  label: string;
+}
+
 export interface SocialLinks {
   linkedin?: string;
   instagram?: string;
@@ -104,6 +109,7 @@ export interface SocialLinks {
   gallery_rows?: string[][];
   payment_qr_url?: string;
   upi_id?: string;
+  highlights?: CardHighlightItem[];
 }
 
 export interface Profile {
