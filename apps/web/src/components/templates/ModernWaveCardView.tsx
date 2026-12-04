@@ -816,13 +816,19 @@ export function ModernWaveCardView({
             </div>
           ) : null}
 
-          {/* Tagline / Subtitle with horizontal decorative lines */}
-          {card.tagline || card.bio ? (
-            <div className="mt-2.5 mx-auto max-w-xs flex items-center justify-center gap-2 text-xs text-slate-500 font-medium leading-relaxed">
-              <span className="h-px w-6 bg-slate-200" />
-              <p className="line-clamp-2">{card.tagline || card.bio}</p>
-              <span className="h-px w-6 bg-slate-200" />
+          {/* Tagline & Full Bio / Description */}
+          {card.tagline ? (
+            <div className="mt-2.5 mx-auto max-w-sm flex items-center justify-center gap-2 text-xs text-slate-600 font-semibold leading-relaxed">
+              <span className="h-px w-6 shrink-0 bg-slate-200" />
+              <p className="whitespace-pre-line">{card.tagline}</p>
+              <span className="h-px w-6 shrink-0 bg-slate-200" />
             </div>
+          ) : null}
+
+          {card.bio && card.bio.trim() !== (card.tagline || '').trim() ? (
+            <p className="mt-2 mx-auto max-w-sm text-xs text-slate-500 font-medium leading-relaxed whitespace-pre-line">
+              {card.bio}
+            </p>
           ) : null}
         </div>
 
